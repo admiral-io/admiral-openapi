@@ -5161,15 +5161,14 @@ components:
         admiral.api.agent.v1.Agent:
             type: object
             properties:
-                resource_name:
+                uid:
                     type: string
-                    title: resource_name
-                    pattern: ^agents/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    title: uid
+                    pattern: ^agt-[0-9a-z]+$
                     description: |-
-                        (IDENTIFIER) The resource name, `agents/{agent}`, such as `agents/k8s-prod`. Built
-                         from the agent's name, so it changes when the agent is renamed; refer to
-                         an agent by `uid` to keep a reference stable. Identifies the agent on
-                         update.
+                        `agt-` and twelve base36 characters. Never changes and is never reused,
+                         so it is what a reference to the agent holds.
+                    readOnly: true
                 name:
                     type: string
                     title: name
@@ -5183,14 +5182,6 @@ components:
                          letter and ending with a letter or digit, 1 to 63 characters. It may not
                          have the shape of a uid (`agt-` and twelve characters).
                         name.not_uid // an agent name may not have the shape of a uid
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^agt-[0-9a-z]+$
-                    description: |-
-                        `agt-` and twelve base36 characters. Never changes and is never reused,
-                         so it is what a reference to the agent holds.
-                    readOnly: true
                 display_name:
                     type:
                         - string
@@ -5200,6 +5191,15 @@ components:
                     description: |-
                         A label for people, such as "Production cluster". Optional; clients show
                          the name when it is unset.
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^agents/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        (IDENTIFIER) The resource name, `agents/{agent}`, such as `agents/k8s-prod`. Built
+                         from the agent's name, so it changes when the agent is renamed; refer to
+                         an agent by `uid` to keep a reference stable. Identifies the agent on
+                         update.
                 kind:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.agent.v1.Agent.Kind'
@@ -6397,6 +6397,12 @@ components:
         admiral.api.agent.v1.Job:
             type: object
             properties:
+                uid:
+                    type: string
+                    title: uid
+                    pattern: ^job-[0-9a-z]+$
+                    description: '`job-` and twelve base36 characters. Never changes and is never reused.'
+                    readOnly: true
                 resource_name:
                     type: string
                     title: resource_name
@@ -6406,12 +6412,6 @@ components:
                          `projects/{project}/environments/{environment}/runs/{run}/jobs/{job}`,
                          and under its agent for a probe, `agents/{agent}/jobs/{job}`. The job
                          segment is its `uid`.
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^job-[0-9a-z]+$
-                    description: '`job-` and twelve base36 characters. Never changes and is never reused.'
-                    readOnly: true
                 environment_id:
                     type: string
                     title: environment_id
@@ -7642,15 +7642,14 @@ components:
         admiral.api.apikey.v1.ApiKey:
             type: object
             properties:
-                resource_name:
+                uid:
                     type: string
-                    title: resource_name
-                    pattern: ^(users/(usr-[0-9a-z]+|-)|serviceAccounts/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-))/apiKeys/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    title: uid
+                    pattern: ^key-[0-9a-z]+$
                     description: |-
-                        (IDENTIFIER) The resource name, such as `users/usr-01j9t5b6c3h1/apiKeys/ci-deploy`.
-                         Its parent says whose key it is. Built from the names of the key and its
-                         parent, so it changes when either is renamed; refer to a key by `uid` to
-                         keep a reference stable. Identifies the key on update.
+                        `key-` and twelve base36 characters. Never changes and is never reused,
+                         so it is what a reference to the key holds.
+                    readOnly: true
                 name:
                     type: string
                     title: name
@@ -7664,14 +7663,6 @@ components:
                          with a letter or digit, 1 to 63 characters. It may not have the shape of a
                          uid (`key-` and twelve characters).
                         name.not_uid // an API key name may not have the shape of a uid
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^key-[0-9a-z]+$
-                    description: |-
-                        `key-` and twelve base36 characters. Never changes and is never reused,
-                         so it is what a reference to the key holds.
-                    readOnly: true
                 display_name:
                     type:
                         - string
@@ -7681,6 +7672,15 @@ components:
                     description: |-
                         A label for people, such as "CI deploy". Optional; clients show the
                          name when it is unset.
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^(users/(usr-[0-9a-z]+|-)|serviceAccounts/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-))/apiKeys/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        (IDENTIFIER) The resource name, such as `users/usr-01j9t5b6c3h1/apiKeys/ci-deploy`.
+                         Its parent says whose key it is. Built from the names of the key and its
+                         parent, so it changes when either is renamed; refer to a key by `uid` to
+                         keep a reference stable. Identifies the key on update.
                 scopes:
                     type: array
                     items:
@@ -8009,14 +8009,6 @@ components:
         admiral.api.changeset.v1.ChangeSet:
             type: object
             properties:
-                resource_name:
-                    type: string
-                    title: resource_name
-                    pattern: ^projects/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/environments/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/changesets/cs-[0-9a-z]+$
-                    description: |-
-                        (IDENTIFIER) The change set's resource name, such as
-                         `projects/payments-api/environments/prod/changesets/cs-01jg7m3k2x9q`.
-                         Identifies the change set on update.
                 uid:
                     type: string
                     title: uid
@@ -8025,6 +8017,18 @@ components:
                         `cs-` and twelve base36 characters, the last segment of `resource_name`. Never
                          changes and is never reused.
                     readOnly: true
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^projects/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/environments/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/changesets/cs-[0-9a-z]+$
+                    description: |-
+                        (IDENTIFIER) The change set's resource name, such as
+                         `projects/payments-api/environments/prod/changesets/cs-01jg7m3k2x9q`.
+                         Identifies the change set on update.
+                description:
+                    type: string
+                    title: description
+                    maxLength: 4096
                 project_id:
                     type: string
                     title: project_id
@@ -8041,10 +8045,6 @@ components:
                     type: string
                     title: title
                     maxLength: 256
-                description:
-                    type: string
-                    title: description
-                    maxLength: 4096
                 reverts_change_set_id:
                     type: string
                     title: reverts_change_set_id
@@ -9296,6 +9296,12 @@ components:
         admiral.api.changeset.v1.Revision:
             type: object
             properties:
+                uid:
+                    type: string
+                    title: uid
+                    pattern: ^rev-[0-9a-z]+$
+                    description: '`rev-` and twelve base36 characters.'
+                    readOnly: true
                 resource_name:
                     type: string
                     title: resource_name
@@ -9303,12 +9309,6 @@ components:
                         (IDENTIFIER) The revision's resource name, ending in its number, such as
                          `projects/payments-api/environments/prod/changesets/cs-01jg7m3k2x9q/revisions/2`.
                          The `uid` in place of the number names the same revision.
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^rev-[0-9a-z]+$
-                    description: '`rev-` and twelve base36 characters.'
-                    readOnly: true
                 change_set_id:
                     type: string
                     title: change_set_id
@@ -9764,15 +9764,14 @@ components:
         admiral.api.credential.v1.Credential:
             type: object
             properties:
-                resource_name:
+                uid:
                     type: string
-                    title: resource_name
-                    pattern: ^credentials/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    title: uid
+                    pattern: ^cred-[0-9a-z]+$
                     description: |-
-                        (IDENTIFIER) The resource name, `credentials/{credential}`, such as
-                         `credentials/ghcr-read`. Built from the credential's name, so it changes
-                         when the credential is renamed; refer to a credential by `uid` to keep a
-                         reference stable. Identifies the credential on update.
+                        `cred-` and twelve base36 characters. Never changes and is never
+                         reused, so it is what a reference to the credential holds.
+                    readOnly: true
                 name:
                     type: string
                     title: name
@@ -9786,14 +9785,6 @@ components:
                          with a letter or digit, 1 to 63 characters. It may not have the shape of a
                          uid (`cred-` and twelve characters).
                         name.not_uid // a credential name may not have the shape of a uid
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^cred-[0-9a-z]+$
-                    description: |-
-                        `cred-` and twelve base36 characters. Never changes and is never
-                         reused, so it is what a reference to the credential holds.
-                    readOnly: true
                 display_name:
                     type:
                         - string
@@ -9803,6 +9794,15 @@ components:
                     description: |-
                         A label for people, such as "GHCR read". Optional; clients show the
                          name when it is unset.
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^credentials/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        (IDENTIFIER) The resource name, `credentials/{credential}`, such as
+                         `credentials/ghcr-read`. Built from the credential's name, so it changes
+                         when the credential is renamed; refer to a credential by `uid` to keep a
+                         reference stable. Identifies the credential on update.
                 description:
                     type: string
                     title: description
@@ -10272,16 +10272,14 @@ components:
         admiral.api.environment.v1.Environment:
             type: object
             properties:
-                resource_name:
+                uid:
                     type: string
-                    title: resource_name
-                    pattern: ^projects/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/environments/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    title: uid
+                    pattern: ^env-[0-9a-z]+$
                     description: |-
-                        (IDENTIFIER) The resource name, `projects/{project}/environments/{environment}`, such
-                         as `projects/payments-api/environments/dev`. Built from the names of the
-                         environment and its project, so it changes when either is renamed; refer
-                         to an environment by `uid` to keep a reference stable. Identifies the
-                         environment on update.
+                        `env-` and twelve base36 characters. Never changes and is never reused,
+                         so it is what a reference to the environment holds.
+                    readOnly: true
                 name:
                     type: string
                     title: name
@@ -10295,20 +10293,6 @@ components:
                          a letter and ending with a letter or digit, 1 to 63 characters. It may
                          not have the shape of a uid (`env-` and twelve characters).
                         name.not_uid // an environment name may not have the shape of a uid
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^env-[0-9a-z]+$
-                    description: |-
-                        `env-` and twelve base36 characters. Never changes and is never reused,
-                         so it is what a reference to the environment holds.
-                    readOnly: true
-                project_id:
-                    type: string
-                    title: project_id
-                    pattern: ^prj-[0-9a-z]+$
-                    description: The project's uid, which survives a rename of the project.
-                    readOnly: true
                 display_name:
                     type:
                         - string
@@ -10318,6 +10302,16 @@ components:
                     description: |-
                         A label for people, such as "Production". Optional; clients show the
                          name when it is unset.
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^projects/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/environments/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        (IDENTIFIER) The resource name, `projects/{project}/environments/{environment}`, such
+                         as `projects/payments-api/environments/dev`. Built from the names of the
+                         environment and its project, so it changes when either is renamed; refer
+                         to an environment by `uid` to keep a reference stable. Identifies the
+                         environment on update.
                 description:
                     type: string
                     title: description
@@ -10326,6 +10320,12 @@ components:
                         Optional longer-form description of the environment's purpose
                          (e.g., "US East production serving live traffic" or
                          "Shared staging for QA validation before prod promotion").
+                project_id:
+                    type: string
+                    title: project_id
+                    pattern: ^prj-[0-9a-z]+$
+                    description: The project's uid, which survives a rename of the project.
+                    readOnly: true
                 labels:
                     type: object
                     title: labels
@@ -10471,6 +10471,15 @@ components:
         admiral.api.environment.v1.EnvironmentComponent:
             type: object
             properties:
+                name:
+                    type: string
+                    title: name
+                    pattern: ^[a-z]([a-z0-9-]{0,51}[a-z0-9])?$
+                    description: |-
+                        The name, such as `web`. Unique among the environment's components, and
+                         the one a change set edit names. Set by the change set that added the
+                         component.
+                    readOnly: true
                 resource_name:
                     type: string
                     title: resource_name
@@ -10482,15 +10491,6 @@ components:
                          from the names of the component, its environment and its project, so it
                          changes when the environment or the project is renamed; refer to the
                          environment by `environment_id` to keep a reference stable.
-                name:
-                    type: string
-                    title: name
-                    pattern: ^[a-z]([a-z0-9-]{0,51}[a-z0-9])?$
-                    description: |-
-                        The name, such as `web`. Unique among the environment's components, and
-                         the one a change set edit names. Set by the change set that added the
-                         component.
-                    readOnly: true
                 environment_id:
                     type: string
                     title: environment_id
@@ -11110,16 +11110,14 @@ components:
         admiral.api.integration.v1.Connection:
             type: object
             properties:
-                resource_name:
+                uid:
                     type: string
-                    title: resource_name
-                    pattern: ^integrations/[a-z]([a-z0-9-]{0,61}[a-z0-9])?/connections/[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$
+                    title: uid
+                    pattern: ^int-[0-9a-z]+$
                     description: |-
-                        (IDENTIFIER) The resource name,
-                         `integrations/{integration}/connections/{connection}`, such as
-                         `integrations/github/connections/acme`. Built from the names of the
-                         connection and its integration, so it changes when the connection is
-                         renamed; refer to it by `uid` to keep a reference stable.
+                        `int-` and twelve base36 characters. Never changes and is never reused,
+                         so it is what a reference to the connection holds.
+                    readOnly: true
                 name:
                     type: string
                     title: name
@@ -11134,14 +11132,16 @@ components:
                          starting and ending with a letter or digit, 1 to 63 characters. It may
                          not have the shape of a uid (`int-` and twelve characters).
                         name.not_uid // a connection name may not have the shape of a uid
-                uid:
+                resource_name:
                     type: string
-                    title: uid
-                    pattern: ^int-[0-9a-z]+$
+                    title: resource_name
+                    pattern: ^integrations/[a-z]([a-z0-9-]{0,61}[a-z0-9])?/connections/[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$
                     description: |-
-                        `int-` and twelve base36 characters. Never changes and is never reused,
-                         so it is what a reference to the connection holds.
-                    readOnly: true
+                        (IDENTIFIER) The resource name,
+                         `integrations/{integration}/connections/{connection}`, such as
+                         `integrations/github/connections/acme`. Built from the names of the
+                         connection and its integration, so it changes when the connection is
+                         renamed; refer to it by `uid` to keep a reference stable.
                 settings:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.integration.v1.ConnectionSettings'
@@ -11396,13 +11396,6 @@ components:
         admiral.api.integration.v1.Integration:
             type: object
             properties:
-                resource_name:
-                    type: string
-                    title: resource_name
-                    pattern: ^integrations/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
-                    description: |-
-                        (IDENTIFIER) The resource name, `integrations/{integration}`, such as
-                         `integrations/github`.
                 name:
                     type: string
                     title: name
@@ -11413,6 +11406,13 @@ components:
                     title: display_name
                     description: A label for people, such as "GitHub".
                     readOnly: true
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^integrations/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        (IDENTIFIER) The resource name, `integrations/{integration}`, such as
+                         `integrations/github`.
                 description:
                     type: string
                     title: description
@@ -11587,17 +11587,17 @@ components:
         admiral.api.invitation.v1.Invitation:
             type: object
             properties:
-                resource_name:
-                    type: string
-                    title: resource_name
-                    pattern: ^invitations/inv-[0-9a-z]+$
-                    description: (IDENTIFIER) The invitation's resource name, `invitations/{invitation}`. Set by the server.
                 uid:
                     type: string
                     title: uid
                     pattern: ^inv-[0-9a-z]+$
                     description: '`inv-` and twelve base36 characters. Never changes and is never reused.'
                     readOnly: true
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^invitations/inv-[0-9a-z]+$
+                    description: (IDENTIFIER) The invitation's resource name, `invitations/{invitation}`. Set by the server.
                 email:
                     type: string
                     title: email
@@ -11762,14 +11762,12 @@ components:
         admiral.api.organization.v1.Organization:
             type: object
             properties:
-                resource_name:
+                uid:
                     type: string
-                    title: resource_name
-                    pattern: ^organizations/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
-                    description: |-
-                        (IDENTIFIER) The resource name, `organizations/{organization}`, such as
-                         `organizations/acme`. Built from the organization's name. Update ignores
-                         it, because it acts on the caller's own organization.
+                    title: uid
+                    pattern: ^org-[0-9a-z]+$
+                    description: '`org-` and twelve base36 characters. Never changes and is never reused.'
+                    readOnly: true
                 name:
                     type: string
                     title: name
@@ -11778,17 +11776,19 @@ components:
                         The name, such as `acme`. Unique across Admiral and fixed when the
                          organization is registered.
                     readOnly: true
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^org-[0-9a-z]+$
-                    description: '`org-` and twelve base36 characters. Never changes and is never reused.'
-                    readOnly: true
                 display_name:
                     type: string
                     title: display_name
                     maxLength: 256
                     description: Human-readable name.
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^organizations/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        (IDENTIFIER) The resource name, `organizations/{organization}`, such as
+                         `organizations/acme`. Built from the organization's name. Update ignores
+                         it, because it acts on the caller's own organization.
                 avatar_url:
                     type:
                         - string
@@ -12008,15 +12008,14 @@ components:
         admiral.api.project.v1.Project:
             type: object
             properties:
-                resource_name:
+                uid:
                     type: string
-                    title: resource_name
-                    pattern: ^projects/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    title: uid
+                    pattern: ^prj-[0-9a-z]+$
                     description: |-
-                        (IDENTIFIER) The resource name, `projects/{project}`, such as `projects/payments-api`.
-                         Built from the project's name, so it changes when the project is
-                         renamed; refer to a project by `uid` to keep a reference stable.
-                         Identifies the project on update.
+                        `prj-` and twelve base36 characters. Never changes and is never reused,
+                         so it is what a reference to the project holds.
+                    readOnly: true
                 name:
                     type: string
                     title: name
@@ -12030,14 +12029,6 @@ components:
                          letter or digit, 1 to 63 characters. It may not have the shape of a uid
                          (`prj-` and twelve characters).
                         name.not_uid // a project name may not have the shape of a uid
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^prj-[0-9a-z]+$
-                    description: |-
-                        `prj-` and twelve base36 characters. Never changes and is never reused,
-                         so it is what a reference to the project holds.
-                    readOnly: true
                 display_name:
                     type:
                         - string
@@ -12047,6 +12038,15 @@ components:
                     description: |-
                         A label for people, such as "Payments API". Optional; clients show the
                          name when it is unset.
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^projects/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        (IDENTIFIER) The resource name, `projects/{project}`, such as `projects/payments-api`.
+                         Built from the project's name, so it changes when the project is
+                         renamed; refer to a project by `uid` to keep a reference stable.
+                         Identifies the project on update.
                 description:
                     type: string
                     title: description
@@ -12191,15 +12191,14 @@ components:
         admiral.api.registry.v1.Component:
             type: object
             properties:
-                resource_name:
+                uid:
                     type: string
-                    title: resource_name
-                    pattern: ^components/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    title: uid
+                    pattern: ^cmp-[0-9a-z]+$
                     description: |-
-                        (IDENTIFIER) The resource name, `components/{component}`, such as
-                         `components/cloud-sql`. Set by the publish or import that creates the
-                         component, and never changed. Renaming a component means publishing
-                         under the new name and deprecating the old one with it as the successor.
+                        `cmp-` and twelve base36 characters. Never changes and is never reused,
+                         so it is what a reference to the component holds.
+                    readOnly: true
                 name:
                     type: string
                     title: name
@@ -12208,14 +12207,6 @@ components:
                         The name, such as `cloud-sql`: the last segment of `resource_name`.
                          Unique among the organization's components, taken from the publish or
                          import that creates the component, and never changed.
-                    readOnly: true
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^cmp-[0-9a-z]+$
-                    description: |-
-                        `cmp-` and twelve base36 characters. Never changes and is never reused,
-                         so it is what a reference to the component holds.
                     readOnly: true
                 display_name:
                     type:
@@ -12226,6 +12217,15 @@ components:
                     description: |-
                         A label for people, such as "Cloud SQL". Optional; clients show the
                          name when it is unset.
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^components/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        (IDENTIFIER) The resource name, `components/{component}`, such as
+                         `components/cloud-sql`. Set by the publish or import that creates the
+                         component, and never changed. Renaming a component means publishing
+                         under the new name and deprecating the old one with it as the successor.
                 description:
                     type: string
                     title: description
@@ -13306,13 +13306,6 @@ components:
         admiral.api.registry.v1.Tag:
             type: object
             properties:
-                resource_name:
-                    type: string
-                    title: resource_name
-                    pattern: ^components/[a-z]([a-z0-9-]{0,61}[a-z0-9])?/tags/[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$
-                    description: |-
-                        (IDENTIFIER) The resource name, `components/{component}/tags/{tag}`, such as
-                         `components/cloud-sql/tags/v1.2.0`.
                 name:
                     type: string
                     title: name
@@ -13322,6 +13315,13 @@ components:
                          in `cloud-sql:v1.2.0`. Set by SetTag and never changed; a tag moves, it
                          is not renamed.
                     readOnly: true
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^components/[a-z]([a-z0-9-]{0,61}[a-z0-9])?/tags/[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$
+                    description: |-
+                        (IDENTIFIER) The resource name, `components/{component}/tags/{tag}`, such as
+                         `components/cloud-sql/tags/v1.2.0`.
                 digest:
                     type: string
                     title: digest
@@ -13392,13 +13392,6 @@ components:
         admiral.api.registry.v1.Version:
             type: object
             properties:
-                resource_name:
-                    type: string
-                    title: resource_name
-                    pattern: ^components/[a-z]([a-z0-9-]{0,61}[a-z0-9])?/versions/sha256:[0-9a-f]{64}$
-                    description: |-
-                        (IDENTIFIER) The resource name, `components/{component}/versions/{digest}`, such as
-                         `components/cloud-sql/versions/sha256:9f2c…`.
                 uid:
                     type: string
                     title: uid
@@ -13407,6 +13400,13 @@ components:
                         `ver-` and twelve base36 characters. A changeset holds it beside the
                          digest, which is the identity of the bytes.
                     readOnly: true
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^components/[a-z]([a-z0-9-]{0,61}[a-z0-9])?/versions/sha256:[0-9a-f]{64}$
+                    description: |-
+                        (IDENTIFIER) The resource name, `components/{component}/versions/{digest}`, such as
+                         `components/cloud-sql/versions/sha256:9f2c…`.
                 component_id:
                     type: string
                     title: component_id
@@ -14038,6 +14038,14 @@ components:
                             - required:
                                 - revision_id
             properties:
+                uid:
+                    type: string
+                    title: uid
+                    pattern: ^run-[0-9a-z]+$
+                    description: |-
+                        `run-` and twelve base36 characters. Never changes and is never reused,
+                         so it is what a reference to the run holds.
+                    readOnly: true
                 resource_name:
                     type: string
                     title: resource_name
@@ -14049,14 +14057,6 @@ components:
                          segment is the run's uid, and the others carry the project's and the
                          environment's current names, so it changes when either is renamed; refer
                          to a run by `uid` to keep a reference stable.
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^run-[0-9a-z]+$
-                    description: |-
-                        `run-` and twelve base36 characters. Never changes and is never reused,
-                         so it is what a reference to the run holds.
-                    readOnly: true
                 environment_id:
                     type: string
                     title: environment_id
@@ -14404,14 +14404,14 @@ components:
         admiral.api.serviceaccount.v1.Issuer:
             type: object
             properties:
-                resource_name:
+                uid:
                     type: string
-                    title: resource_name
-                    pattern: ^issuers/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    title: uid
+                    pattern: ^iss-[0-9a-z]+$
                     description: |-
-                        (IDENTIFIER) The resource name, `issuers/{issuer}`, such as `issuers/github-actions`.
-                         Built from the issuer's name, so it changes when the issuer is renamed;
-                         refer to it by `uid` to keep a reference stable.
+                        `iss-` and twelve base36 characters. Never changes and is never reused,
+                         so it is what a reference to the issuer holds.
+                    readOnly: true
                 name:
                     type: string
                     title: name
@@ -14426,14 +14426,6 @@ components:
                          digit, 1 to 63 characters. It may not have the shape of a uid (`iss-` and
                          twelve characters).
                         name.not_uid // an issuer name may not have the shape of a uid
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^iss-[0-9a-z]+$
-                    description: |-
-                        `iss-` and twelve base36 characters. Never changes and is never reused,
-                         so it is what a reference to the issuer holds.
-                    readOnly: true
                 display_name:
                     type:
                         - string
@@ -14443,6 +14435,14 @@ components:
                     description: |-
                         A label for people, such as "GitHub Actions". Optional; clients show the
                          name when it is unset.
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^issuers/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        (IDENTIFIER) The resource name, `issuers/{issuer}`, such as `issuers/github-actions`.
+                         Built from the issuer's name, so it changes when the issuer is renamed;
+                         refer to it by `uid` to keep a reference stable.
                 iss:
                     type: string
                     title: iss
@@ -14744,15 +14744,15 @@ components:
         admiral.api.serviceaccount.v1.ServiceAccount:
             type: object
             properties:
-                resource_name:
+                uid:
                     type: string
-                    title: resource_name
-                    pattern: ^serviceAccounts/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    title: uid
+                    pattern: ^sa-[0-9a-z]+$
                     description: |-
-                        (IDENTIFIER) The resource name, `serviceAccounts/{service_account}`, such as
-                         `serviceAccounts/ci-deployer`. Built from the service account's name, so
-                         it changes when the service account is renamed; refer to it by `uid` to
-                         keep a reference stable.
+                        `sa-` and twelve base36 characters. Never changes and is never reused,
+                         so it is what a reference to the service account holds, and the `sub` of
+                         every token it signs in with.
+                    readOnly: true
                 name:
                     type: string
                     title: name
@@ -14767,15 +14767,6 @@ components:
                          63 characters. It may not have the shape of a uid (`sa-` and twelve
                          characters).
                         name.not_uid // a service account name may not have the shape of a uid
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^sa-[0-9a-z]+$
-                    description: |-
-                        `sa-` and twelve base36 characters. Never changes and is never reused,
-                         so it is what a reference to the service account holds, and the `sub` of
-                         every token it signs in with.
-                    readOnly: true
                 display_name:
                     type:
                         - string
@@ -14785,6 +14776,15 @@ components:
                     description: |-
                         A label for people, such as "CI deployer". Optional; clients show the
                          name when it is unset.
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^serviceAccounts/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        (IDENTIFIER) The resource name, `serviceAccounts/{service_account}`, such as
+                         `serviceAccounts/ci-deployer`. Built from the service account's name, so
+                         it changes when the service account is renamed; refer to it by `uid` to
+                         keep a reference stable.
                 subject:
                     type: string
                     title: subject
@@ -15290,15 +15290,14 @@ components:
                             - required:
                                 - credential_id
             properties:
-                resource_name:
+                uid:
                     type: string
-                    title: resource_name
-                    pattern: ^sources/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    title: uid
+                    pattern: ^src-[0-9a-z]+$
                     description: |-
-                        (IDENTIFIER) The resource name, `sources/{source}`, such as `sources/bitnami`. Built
-                         from the source's name, so it changes when the source is renamed; refer
-                         to a source by `uid` to keep a reference stable. Identifies the source on
-                         update.
+                        `src-` and twelve base36 characters. Never changes and is never reused,
+                         so it is what a reference to the source holds.
+                    readOnly: true
                 name:
                     type: string
                     title: name
@@ -15312,14 +15311,6 @@ components:
                          63 characters. It may not have the shape of a uid (`src-` and twelve
                          characters).
                         name.not_uid // a source name may not have the shape of a uid
-                uid:
-                    type: string
-                    title: uid
-                    pattern: ^src-[0-9a-z]+$
-                    description: |-
-                        `src-` and twelve base36 characters. Never changes and is never reused,
-                         so it is what a reference to the source holds.
-                    readOnly: true
                 display_name:
                     type:
                         - string
@@ -15329,6 +15320,15 @@ components:
                     description: |-
                         A label for people, such as "Bitnami charts". Optional; clients show the
                          name when it is unset.
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^sources/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        (IDENTIFIER) The resource name, `sources/{source}`, such as `sources/bitnami`. Built
+                         from the source's name, so it changes when the source is renamed; refer
+                         to a source by `uid` to keep a reference stable. Identifies the source on
+                         update.
                 description:
                     type: string
                     title: description
@@ -15664,11 +15664,6 @@ components:
         admiral.api.user.v1.User:
             type: object
             properties:
-                resource_name:
-                    type: string
-                    title: resource_name
-                    pattern: ^users/usr-[0-9a-z]+$
-                    description: (IDENTIFIER) The user's resource name, `users/{user}`, such as `users/usr-01j9t5b6c3h1`.
                 uid:
                     type: string
                     title: uid
@@ -15681,6 +15676,11 @@ components:
                         - "null"
                     title: display_name
                     description: User's display name for UI purposes.
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^users/usr-[0-9a-z]+$
+                    description: (IDENTIFIER) The user's resource name, `users/{user}`, such as `users/usr-01j9t5b6c3h1`.
                 email:
                     type: string
                     title: email

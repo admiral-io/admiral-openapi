@@ -473,6 +473,12 @@ paths:
                   schema:
                     type: object
                     properties:
+                        uid:
+                            type: string
+                            description: |-
+                                `agt-` and twelve base36 characters. Never changes and is never reused,
+                                so it is what a reference to the agent holds.
+                            readOnly: true
                         name:
                             type: string
                             description: |-
@@ -481,12 +487,6 @@ paths:
                                 the same name. Lowercase letters, digits and hyphens, starting with a
                                 letter and ending with a letter or digit, 1 to 63 characters. It may not
                                 have the shape of a uid (`agt-` and twelve characters).
-                        uid:
-                            type: string
-                            description: |-
-                                `agt-` and twelve base36 characters. Never changes and is never reused,
-                                so it is what a reference to the agent holds.
-                            readOnly: true
                         display_name:
                             type: string
                             description: |-
@@ -1119,18 +1119,18 @@ paths:
                   schema:
                     type: object
                     properties:
+                        uid:
+                            type: string
+                            description: |-
+                                `cmp-` and twelve base36 characters. Never changes and is never reused,
+                                so it is what a reference to the component holds.
+                            readOnly: true
                         name:
                             type: string
                             description: |-
                                 The name, such as `cloud-sql`: the last segment of `resource_name`.
                                 Unique among the organization's components, taken from the publish or
                                 import that creates the component, and never changed.
-                            readOnly: true
-                        uid:
-                            type: string
-                            description: |-
-                                `cmp-` and twelve base36 characters. Never changes and is never reused,
-                                so it is what a reference to the component holds.
                             readOnly: true
                         display_name:
                             type: string
@@ -1668,6 +1668,12 @@ paths:
                   schema:
                     type: object
                     properties:
+                        uid:
+                            type: string
+                            description: |-
+                                `cred-` and twelve base36 characters. Never changes and is never
+                                reused, so it is what a reference to the credential holds.
+                            readOnly: true
                         name:
                             type: string
                             description: |-
@@ -1676,12 +1682,6 @@ paths:
                                 Lowercase letters, digits and hyphens, starting with a letter and ending
                                 with a letter or digit, 1 to 63 characters. It may not have the shape of a
                                 uid (`cred-` and twelve characters).
-                        uid:
-                            type: string
-                            description: |-
-                                `cred-` and twelve base36 characters. Never changes and is never
-                                reused, so it is what a reference to the credential holds.
-                            readOnly: true
                         display_name:
                             type: string
                             description: |-
@@ -2623,6 +2623,12 @@ paths:
                   schema:
                     type: object
                     properties:
+                        uid:
+                            type: string
+                            description: |-
+                                `prj-` and twelve base36 characters. Never changes and is never reused,
+                                so it is what a reference to the project holds.
+                            readOnly: true
                         name:
                             type: string
                             description: |-
@@ -2631,12 +2637,6 @@ paths:
                                 letters, digits and hyphens, starting with a letter and ending with a
                                 letter or digit, 1 to 63 characters. It may not have the shape of a uid
                                 (`prj-` and twelve characters).
-                        uid:
-                            type: string
-                            description: |-
-                                `prj-` and twelve base36 characters. Never changes and is never reused,
-                                so it is what a reference to the project holds.
-                            readOnly: true
                         display_name:
                             type: string
                             description: |-
@@ -2885,6 +2885,12 @@ paths:
                   schema:
                     type: object
                     properties:
+                        uid:
+                            type: string
+                            description: |-
+                                `env-` and twelve base36 characters. Never changes and is never reused,
+                                so it is what a reference to the environment holds.
+                            readOnly: true
                         name:
                             type: string
                             description: |-
@@ -2893,16 +2899,6 @@ paths:
                                 RenameEnvironment. Lowercase letters, digits and hyphens, starting with
                                 a letter and ending with a letter or digit, 1 to 63 characters. It may
                                 not have the shape of a uid (`env-` and twelve characters).
-                        uid:
-                            type: string
-                            description: |-
-                                `env-` and twelve base36 characters. Never changes and is never reused,
-                                so it is what a reference to the environment holds.
-                            readOnly: true
-                        project_id:
-                            type: string
-                            description: The project's uid, which survives a rename of the project.
-                            readOnly: true
                         display_name:
                             type: string
                             description: |-
@@ -2914,6 +2910,10 @@ paths:
                                 Optional longer-form description of the environment's purpose
                                 (e.g., "US East production serving live traffic" or
                                 "Shared staging for QA validation before prod promotion").
+                        project_id:
+                            type: string
+                            description: The project's uid, which survives a rename of the project.
+                            readOnly: true
                         labels:
                             type: object
                             additionalProperties:
@@ -3177,6 +3177,8 @@ paths:
                                 `cs-` and twelve base36 characters, the last segment of `resource_name`. Never
                                 changes and is never reused.
                             readOnly: true
+                        description:
+                            type: string
                         project_id:
                             type: string
                             description: The uid of the project the change set's environment is in.
@@ -3188,8 +3190,6 @@ paths:
                                 changes.
                             readOnly: true
                         title:
-                            type: string
-                        description:
                             type: string
                         reverts_change_set_id:
                             type: string
@@ -4808,6 +4808,12 @@ paths:
                   schema:
                     type: object
                     properties:
+                        uid:
+                            type: string
+                            description: |-
+                                `src-` and twelve base36 characters. Never changes and is never reused,
+                                so it is what a reference to the source holds.
+                            readOnly: true
                         name:
                             type: string
                             description: |-
@@ -4816,12 +4822,6 @@ paths:
                                 and hyphens, starting with a letter and ending with a letter or digit, 1 to
                                 63 characters. It may not have the shape of a uid (`src-` and twelve
                                 characters).
-                        uid:
-                            type: string
-                            description: |-
-                                `src-` and twelve base36 characters. Never changes and is never reused,
-                                so it is what a reference to the source holds.
-                            readOnly: true
                         display_name:
                             type: string
                             description: |-
@@ -5293,6 +5293,12 @@ paths:
                   schema:
                     type: object
                     properties:
+                        uid:
+                            type: string
+                            description: |-
+                                `key-` and twelve base36 characters. Never changes and is never reused,
+                                so it is what a reference to the key holds.
+                            readOnly: true
                         name:
                             type: string
                             description: |-
@@ -5301,12 +5307,6 @@ paths:
                                 Lowercase letters, digits and hyphens, starting with a letter and ending
                                 with a letter or digit, 1 to 63 characters. It may not have the shape of a
                                 uid (`key-` and twelve characters).
-                        uid:
-                            type: string
-                            description: |-
-                                `key-` and twelve base36 characters. Never changes and is never reused,
-                                so it is what a reference to the key holds.
-                            readOnly: true
                         display_name:
                             type: string
                             description: |-
@@ -6249,25 +6249,25 @@ definitions:
     organizationV1Organization:
         type: object
         properties:
-            resource_name:
+            uid:
                 type: string
-                description: |-
-                    The resource name, `organizations/{organization}`, such as
-                    `organizations/acme`. Built from the organization's name. Update ignores
-                    it, because it acts on the caller's own organization.
+                description: '`org-` and twelve base36 characters. Never changes and is never reused.'
+                readOnly: true
             name:
                 type: string
                 description: |-
                     The name, such as `acme`. Unique across Admiral and fixed when the
                     organization is registered.
                 readOnly: true
-            uid:
-                type: string
-                description: '`org-` and twelve base36 characters. Never changes and is never reused.'
-                readOnly: true
             display_name:
                 type: string
                 description: Human-readable name.
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `organizations/{organization}`, such as
+                    `organizations/acme`. Built from the organization's name. Update ignores
+                    it, because it acts on the caller's own organization.
             avatar_url:
                 type: string
                 description: |-
@@ -6432,13 +6432,12 @@ definitions:
     sourceV1Source:
         type: object
         properties:
-            resource_name:
+            uid:
                 type: string
                 description: |-
-                    The resource name, `sources/{source}`, such as `sources/bitnami`. Built
-                    from the source's name, so it changes when the source is renamed; refer
-                    to a source by `uid` to keep a reference stable. Identifies the source on
-                    update.
+                    `src-` and twelve base36 characters. Never changes and is never reused,
+                    so it is what a reference to the source holds.
+                readOnly: true
             name:
                 type: string
                 description: |-
@@ -6447,17 +6446,18 @@ definitions:
                     and hyphens, starting with a letter and ending with a letter or digit, 1 to
                     63 characters. It may not have the shape of a uid (`src-` and twelve
                     characters).
-            uid:
-                type: string
-                description: |-
-                    `src-` and twelve base36 characters. Never changes and is never reused,
-                    so it is what a reference to the source holds.
-                readOnly: true
             display_name:
                 type: string
                 description: |-
                     A label for people, such as "Bitnami charts". Optional; clients show the
                     name when it is unset.
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `sources/{source}`, such as `sources/bitnami`. Built
+                    from the source's name, so it changes when the source is renamed; refer
+                    to a source by `uid` to keep a reference stable. Identifies the source on
+                    update.
             description:
                 type: string
             kind:
@@ -6576,13 +6576,12 @@ definitions:
     v1Agent:
         type: object
         properties:
-            resource_name:
+            uid:
                 type: string
                 description: |-
-                    The resource name, `agents/{agent}`, such as `agents/k8s-prod`. Built
-                    from the agent's name, so it changes when the agent is renamed; refer to
-                    an agent by `uid` to keep a reference stable. Identifies the agent on
-                    update.
+                    `agt-` and twelve base36 characters. Never changes and is never reused,
+                    so it is what a reference to the agent holds.
+                readOnly: true
             name:
                 type: string
                 description: |-
@@ -6591,17 +6590,18 @@ definitions:
                     the same name. Lowercase letters, digits and hyphens, starting with a
                     letter and ending with a letter or digit, 1 to 63 characters. It may not
                     have the shape of a uid (`agt-` and twelve characters).
-            uid:
-                type: string
-                description: |-
-                    `agt-` and twelve base36 characters. Never changes and is never reused,
-                    so it is what a reference to the agent holds.
-                readOnly: true
             display_name:
                 type: string
                 description: |-
                     A label for people, such as "Production cluster". Optional; clients show
                     the name when it is unset.
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `agents/{agent}`, such as `agents/k8s-prod`. Built
+                    from the agent's name, so it changes when the agent is renamed; refer to
+                    an agent by `uid` to keep a reference stable. Identifies the agent on
+                    update.
             kind:
                 $ref: '#/definitions/v1AgentKind'
             settings:
@@ -6773,13 +6773,12 @@ definitions:
     v1ApiKey:
         type: object
         properties:
-            resource_name:
+            uid:
                 type: string
                 description: |-
-                    The resource name, such as `users/usr-01j9t5b6c3h1/apiKeys/ci-deploy`.
-                    Its parent says whose key it is. Built from the names of the key and its
-                    parent, so it changes when either is renamed; refer to a key by `uid` to
-                    keep a reference stable. Identifies the key on update.
+                    `key-` and twelve base36 characters. Never changes and is never reused,
+                    so it is what a reference to the key holds.
+                readOnly: true
             name:
                 type: string
                 description: |-
@@ -6788,17 +6787,18 @@ definitions:
                     Lowercase letters, digits and hyphens, starting with a letter and ending
                     with a letter or digit, 1 to 63 characters. It may not have the shape of a
                     uid (`key-` and twelve characters).
-            uid:
-                type: string
-                description: |-
-                    `key-` and twelve base36 characters. Never changes and is never reused,
-                    so it is what a reference to the key holds.
-                readOnly: true
             display_name:
                 type: string
                 description: |-
                     A label for people, such as "CI deploy". Optional; clients show the
                     name when it is unset.
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, such as `users/usr-01j9t5b6c3h1/apiKeys/ci-deploy`.
+                    Its parent says whose key it is. Built from the names of the key and its
+                    parent, so it changes when either is renamed; refer to a key by `uid` to
+                    keep a reference stable. Identifies the key on update.
             scopes:
                 type: array
                 items:
@@ -7022,18 +7022,20 @@ definitions:
     v1ChangeSet:
         type: object
         properties:
-            resource_name:
-                type: string
-                description: |-
-                    The change set's resource name, such as
-                    `projects/payments-api/environments/prod/changesets/cs-01jg7m3k2x9q`.
-                    Identifies the change set on update.
             uid:
                 type: string
                 description: |-
                     `cs-` and twelve base36 characters, the last segment of `resource_name`. Never
                     changes and is never reused.
                 readOnly: true
+            resource_name:
+                type: string
+                description: |-
+                    The change set's resource name, such as
+                    `projects/payments-api/environments/prod/changesets/cs-01jg7m3k2x9q`.
+                    Identifies the change set on update.
+            description:
+                type: string
             project_id:
                 type: string
                 description: The uid of the project the change set's environment is in.
@@ -7045,8 +7047,6 @@ definitions:
                     changes.
                 readOnly: true
             title:
-                type: string
-            description:
                 type: string
             reverts_change_set_id:
                 type: string
@@ -7157,13 +7157,12 @@ definitions:
     v1Component:
         type: object
         properties:
-            resource_name:
+            uid:
                 type: string
                 description: |-
-                    The resource name, `components/{component}`, such as
-                    `components/cloud-sql`. Set by the publish or import that creates the
-                    component, and never changed. Renaming a component means publishing
-                    under the new name and deprecating the old one with it as the successor.
+                    `cmp-` and twelve base36 characters. Never changes and is never reused,
+                    so it is what a reference to the component holds.
+                readOnly: true
             name:
                 type: string
                 description: |-
@@ -7171,17 +7170,18 @@ definitions:
                     Unique among the organization's components, taken from the publish or
                     import that creates the component, and never changed.
                 readOnly: true
-            uid:
-                type: string
-                description: |-
-                    `cmp-` and twelve base36 characters. Never changes and is never reused,
-                    so it is what a reference to the component holds.
-                readOnly: true
             display_name:
                 type: string
                 description: |-
                     A label for people, such as "Cloud SQL". Optional; clients show the
                     name when it is unset.
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `components/{component}`, such as
+                    `components/cloud-sql`. Set by the publish or import that creates the
+                    component, and never changed. Renaming a component means publishing
+                    under the new name and deprecating the old one with it as the successor.
             description:
                 type: string
                 description: Optional longer-form description of what the component provides.
@@ -7469,14 +7469,12 @@ definitions:
     v1Connection:
         type: object
         properties:
-            resource_name:
+            uid:
                 type: string
                 description: |-
-                    The resource name,
-                    `integrations/{integration}/connections/{connection}`, such as
-                    `integrations/github/connections/acme`. Built from the names of the
-                    connection and its integration, so it changes when the connection is
-                    renamed; refer to it by `uid` to keep a reference stable.
+                    `int-` and twelve base36 characters. Never changes and is never reused,
+                    so it is what a reference to the connection holds.
+                readOnly: true
             name:
                 type: string
                 description: |-
@@ -7486,12 +7484,14 @@ definitions:
                     so it may start with a digit. Lowercase letters, digits and hyphens,
                     starting and ending with a letter or digit, 1 to 63 characters. It may
                     not have the shape of a uid (`int-` and twelve characters).
-            uid:
+            resource_name:
                 type: string
                 description: |-
-                    `int-` and twelve base36 characters. Never changes and is never reused,
-                    so it is what a reference to the connection holds.
-                readOnly: true
+                    The resource name,
+                    `integrations/{integration}/connections/{connection}`, such as
+                    `integrations/github/connections/acme`. Built from the names of the
+                    connection and its integration, so it changes when the connection is
+                    renamed; refer to it by `uid` to keep a reference stable.
             settings:
                 $ref: '#/definitions/v1ConnectionSettings'
                 description: The block for the integration. Exactly one variant is populated.
@@ -7746,13 +7746,12 @@ definitions:
     v1Credential:
         type: object
         properties:
-            resource_name:
+            uid:
                 type: string
                 description: |-
-                    The resource name, `credentials/{credential}`, such as
-                    `credentials/ghcr-read`. Built from the credential's name, so it changes
-                    when the credential is renamed; refer to a credential by `uid` to keep a
-                    reference stable. Identifies the credential on update.
+                    `cred-` and twelve base36 characters. Never changes and is never
+                    reused, so it is what a reference to the credential holds.
+                readOnly: true
             name:
                 type: string
                 description: |-
@@ -7761,17 +7760,18 @@ definitions:
                     Lowercase letters, digits and hyphens, starting with a letter and ending
                     with a letter or digit, 1 to 63 characters. It may not have the shape of a
                     uid (`cred-` and twelve characters).
-            uid:
-                type: string
-                description: |-
-                    `cred-` and twelve base36 characters. Never changes and is never
-                    reused, so it is what a reference to the credential holds.
-                readOnly: true
             display_name:
                 type: string
                 description: |-
                     A label for people, such as "GHCR read". Optional; clients show the
                     name when it is unset.
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `credentials/{credential}`, such as
+                    `credentials/ghcr-read`. Built from the credential's name, so it changes
+                    when the credential is renamed; refer to a credential by `uid` to keep a
+                    reference stable. Identifies the credential on update.
             description:
                 type: string
             labels:
@@ -8122,14 +8122,12 @@ definitions:
     v1Environment:
         type: object
         properties:
-            resource_name:
+            uid:
                 type: string
                 description: |-
-                    The resource name, `projects/{project}/environments/{environment}`, such
-                    as `projects/payments-api/environments/dev`. Built from the names of the
-                    environment and its project, so it changes when either is renamed; refer
-                    to an environment by `uid` to keep a reference stable. Identifies the
-                    environment on update.
+                    `env-` and twelve base36 characters. Never changes and is never reused,
+                    so it is what a reference to the environment holds.
+                readOnly: true
             name:
                 type: string
                 description: |-
@@ -8138,27 +8136,29 @@ definitions:
                     RenameEnvironment. Lowercase letters, digits and hyphens, starting with
                     a letter and ending with a letter or digit, 1 to 63 characters. It may
                     not have the shape of a uid (`env-` and twelve characters).
-            uid:
-                type: string
-                description: |-
-                    `env-` and twelve base36 characters. Never changes and is never reused,
-                    so it is what a reference to the environment holds.
-                readOnly: true
-            project_id:
-                type: string
-                description: The project's uid, which survives a rename of the project.
-                readOnly: true
             display_name:
                 type: string
                 description: |-
                     A label for people, such as "Production". Optional; clients show the
                     name when it is unset.
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `projects/{project}/environments/{environment}`, such
+                    as `projects/payments-api/environments/dev`. Built from the names of the
+                    environment and its project, so it changes when either is renamed; refer
+                    to an environment by `uid` to keep a reference stable. Identifies the
+                    environment on update.
             description:
                 type: string
                 description: |-
                     Optional longer-form description of the environment's purpose
                     (e.g., "US East production serving live traffic" or
                     "Shared staging for QA validation before prod promotion").
+            project_id:
+                type: string
+                description: The project's uid, which survives a rename of the project.
+                readOnly: true
             labels:
                 type: object
                 additionalProperties:
@@ -8251,6 +8251,13 @@ definitions:
     v1EnvironmentComponent:
         type: object
         properties:
+            name:
+                type: string
+                description: |-
+                    The name, such as `web`. Unique among the environment's components, and
+                    the one a change set edit names. Set by the change set that added the
+                    component.
+                readOnly: true
             resource_name:
                 type: string
                 description: |-
@@ -8260,13 +8267,6 @@ definitions:
                     from the names of the component, its environment and its project, so it
                     changes when the environment or the project is renamed; refer to the
                     environment by `environment_id` to keep a reference stable.
-            name:
-                type: string
-                description: |-
-                    The name, such as `web`. Unique among the environment's components, and
-                    the one a change set edit names. Set by the change set that added the
-                    component.
-                readOnly: true
             environment_id:
                 type: string
                 description: The uid of the environment it is live in.
@@ -8942,11 +8942,6 @@ definitions:
     v1Integration:
         type: object
         properties:
-            resource_name:
-                type: string
-                description: |-
-                    The resource name, `integrations/{integration}`, such as
-                    `integrations/github`.
             name:
                 type: string
                 description: The name, such as `github`. Admiral sets it; it never changes.
@@ -8955,6 +8950,11 @@ definitions:
                 type: string
                 description: A label for people, such as "GitHub".
                 readOnly: true
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `integrations/{integration}`, such as
+                    `integrations/github`.
             description:
                 type: string
                 description: What connecting the integration lets Admiral do.
@@ -8965,13 +8965,13 @@ definitions:
     v1Invitation:
         type: object
         properties:
-            resource_name:
-                type: string
-                description: The invitation's resource name, `invitations/{invitation}`. Set by the server.
             uid:
                 type: string
                 description: '`inv-` and twelve base36 characters. Never changes and is never reused.'
                 readOnly: true
+            resource_name:
+                type: string
+                description: The invitation's resource name, `invitations/{invitation}`. Set by the server.
             email:
                 type: string
                 description: Where the mail goes, and the address the user will be created with.
@@ -9035,12 +9035,12 @@ definitions:
     v1Issuer:
         type: object
         properties:
-            resource_name:
+            uid:
                 type: string
                 description: |-
-                    The resource name, `issuers/{issuer}`, such as `issuers/github-actions`.
-                    Built from the issuer's name, so it changes when the issuer is renamed;
-                    refer to it by `uid` to keep a reference stable.
+                    `iss-` and twelve base36 characters. Never changes and is never reused,
+                    so it is what a reference to the issuer holds.
+                readOnly: true
             name:
                 type: string
                 description: |-
@@ -9050,17 +9050,17 @@ definitions:
                     digits and hyphens, starting with a letter and ending with a letter or
                     digit, 1 to 63 characters. It may not have the shape of a uid (`iss-` and
                     twelve characters).
-            uid:
-                type: string
-                description: |-
-                    `iss-` and twelve base36 characters. Never changes and is never reused,
-                    so it is what a reference to the issuer holds.
-                readOnly: true
             display_name:
                 type: string
                 description: |-
                     A label for people, such as "GitHub Actions". Optional; clients show the
                     name when it is unset.
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `issuers/{issuer}`, such as `issuers/github-actions`.
+                    Built from the issuer's name, so it changes when the issuer is renamed;
+                    refer to it by `uid` to keep a reference stable.
             iss:
                 type: string
                 description: |-
@@ -9134,6 +9134,10 @@ definitions:
     v1Job:
         type: object
         properties:
+            uid:
+                type: string
+                description: '`job-` and twelve base36 characters. Never changes and is never reused.'
+                readOnly: true
             resource_name:
                 type: string
                 description: |-
@@ -9141,10 +9145,6 @@ definitions:
                     `projects/{project}/environments/{environment}/runs/{run}/jobs/{job}`,
                     and under its agent for a probe, `agents/{agent}/jobs/{job}`. The job
                     segment is its `uid`.
-            uid:
-                type: string
-                description: '`job-` and twelve base36 characters. Never changes and is never reused.'
-                readOnly: true
             environment_id:
                 type: string
                 description: The environment the job deploys to.
@@ -9975,13 +9975,12 @@ definitions:
     v1Project:
         type: object
         properties:
-            resource_name:
+            uid:
                 type: string
                 description: |-
-                    The resource name, `projects/{project}`, such as `projects/payments-api`.
-                    Built from the project's name, so it changes when the project is
-                    renamed; refer to a project by `uid` to keep a reference stable.
-                    Identifies the project on update.
+                    `prj-` and twelve base36 characters. Never changes and is never reused,
+                    so it is what a reference to the project holds.
+                readOnly: true
             name:
                 type: string
                 description: |-
@@ -9990,17 +9989,18 @@ definitions:
                     letters, digits and hyphens, starting with a letter and ending with a
                     letter or digit, 1 to 63 characters. It may not have the shape of a uid
                     (`prj-` and twelve characters).
-            uid:
-                type: string
-                description: |-
-                    `prj-` and twelve base36 characters. Never changes and is never reused,
-                    so it is what a reference to the project holds.
-                readOnly: true
             display_name:
                 type: string
                 description: |-
                     A label for people, such as "Payments API". Optional; clients show the
                     name when it is unset.
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `projects/{project}`, such as `projects/payments-api`.
+                    Built from the project's name, so it changes when the project is
+                    renamed; refer to a project by `uid` to keep a reference stable.
+                    Identifies the project on update.
             description:
                 type: string
                 description: |-
@@ -10402,16 +10402,16 @@ definitions:
     v1Revision:
         type: object
         properties:
+            uid:
+                type: string
+                description: '`rev-` and twelve base36 characters.'
+                readOnly: true
             resource_name:
                 type: string
                 description: |-
                     The revision's resource name, ending in its number, such as
                     `projects/payments-api/environments/prod/changesets/cs-01jg7m3k2x9q/revisions/2`.
                     The `uid` in place of the number names the same revision.
-            uid:
-                type: string
-                description: '`rev-` and twelve base36 characters.'
-                readOnly: true
             change_set_id:
                 type: string
                 description: The uid of the change set the revision belongs to.
@@ -10461,6 +10461,12 @@ definitions:
     v1Run:
         type: object
         properties:
+            uid:
+                type: string
+                description: |-
+                    `run-` and twelve base36 characters. Never changes and is never reused,
+                    so it is what a reference to the run holds.
+                readOnly: true
             resource_name:
                 type: string
                 description: |-
@@ -10470,12 +10476,6 @@ definitions:
                     segment is the run's uid, and the others carry the project's and the
                     environment's current names, so it changes when either is renamed; refer
                     to a run by `uid` to keep a reference stable.
-            uid:
-                type: string
-                description: |-
-                    `run-` and twelve base36 characters. Never changes and is never reused,
-                    so it is what a reference to the run holds.
-                readOnly: true
             environment_id:
                 type: string
                 description: |-
@@ -10654,13 +10654,13 @@ definitions:
     v1ServiceAccount:
         type: object
         properties:
-            resource_name:
+            uid:
                 type: string
                 description: |-
-                    The resource name, `serviceAccounts/{service_account}`, such as
-                    `serviceAccounts/ci-deployer`. Built from the service account's name, so
-                    it changes when the service account is renamed; refer to it by `uid` to
-                    keep a reference stable.
+                    `sa-` and twelve base36 characters. Never changes and is never reused,
+                    so it is what a reference to the service account holds, and the `sub` of
+                    every token it signs in with.
+                readOnly: true
             name:
                 type: string
                 description: |-
@@ -10670,18 +10670,18 @@ definitions:
                     and hyphens, starting with a letter and ending with a letter or digit, 1 to
                     63 characters. It may not have the shape of a uid (`sa-` and twelve
                     characters).
-            uid:
-                type: string
-                description: |-
-                    `sa-` and twelve base36 characters. Never changes and is never reused,
-                    so it is what a reference to the service account holds, and the `sub` of
-                    every token it signs in with.
-                readOnly: true
             display_name:
                 type: string
                 description: |-
                     A label for people, such as "CI deployer". Optional; clients show the
                     name when it is unset.
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `serviceAccounts/{service_account}`, such as
+                    `serviceAccounts/ci-deployer`. Built from the service account's name, so
+                    it changes when the service account is renamed; refer to it by `uid` to
+                    keep a reference stable.
             subject:
                 type: string
                 description: |-
@@ -11005,11 +11005,6 @@ definitions:
     v1Tag:
         type: object
         properties:
-            resource_name:
-                type: string
-                description: |-
-                    The resource name, `components/{component}/tags/{tag}`, such as
-                    `components/cloud-sql/tags/v1.2.0`.
             name:
                 type: string
                 description: |-
@@ -11017,6 +11012,11 @@ definitions:
                     in `cloud-sql:v1.2.0`. Set by SetTag and never changed; a tag moves, it
                     is not renamed.
                 readOnly: true
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `components/{component}/tags/{tag}`, such as
+                    `components/cloud-sql/tags/v1.2.0`.
             digest:
                 type: string
                 description: The version it names, as `sha256:<hex>`.
@@ -11218,9 +11218,6 @@ definitions:
     v1User:
         type: object
         properties:
-            resource_name:
-                type: string
-                description: The user's resource name, `users/{user}`, such as `users/usr-01j9t5b6c3h1`.
             uid:
                 type: string
                 description: '`usr-` and twelve base36 characters. Never changes and is never reused.'
@@ -11228,6 +11225,9 @@ definitions:
             display_name:
                 type: string
                 description: User's display name for UI purposes.
+            resource_name:
+                type: string
+                description: The user's resource name, `users/{user}`, such as `users/usr-01j9t5b6c3h1`.
             email:
                 type: string
                 description: User's email address.
@@ -11350,17 +11350,17 @@ definitions:
     v1Version:
         type: object
         properties:
-            resource_name:
-                type: string
-                description: |-
-                    The resource name, `components/{component}/versions/{digest}`, such as
-                    `components/cloud-sql/versions/sha256:9f2c…`.
             uid:
                 type: string
                 description: |-
                     `ver-` and twelve base36 characters. A changeset holds it beside the
                     digest, which is the identity of the bytes.
                 readOnly: true
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `components/{component}/versions/{digest}`, such as
+                    `components/cloud-sql/versions/sha256:9f2c…`.
             component_id:
                 type: string
                 description: The uid of the component this version belongs to, `cmp-`.
