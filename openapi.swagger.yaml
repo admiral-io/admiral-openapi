@@ -3,23 +3,6 @@ info:
     title: Admiral API
     version: v1
 tags:
-    - name: ChangeSetAPI
-      description: |-
-        ChangeSetAPI manages change sets: proposals against the components of one
-        environment. Add a component from the registry, change its version, set or
-        remove values, remove it; each request cuts one immutable revision.
-        Nothing here plans or applies.
-
-        A change set's resource name is
-        `projects/{project}/environments/{environment}/changesets/{changeset}`.
-        Admiral picks the last segment, the change set's `uid`: `cs-` and twelve
-        base36 characters. A client that has only the uid reads the change set as
-        `projects/-/environments/-/changesets/cs-01jg7m3k2x9q`.
-
-        Values are JSON text in `*_json` fields, so an integer above 2^53 keeps
-        every digit. A map whose only key is `$ref` is a reference to another
-        component's output (`{"$ref": "users-db.connection_name"}`); a real value
-        of that shape is written with `$$ref`.
     - name: RegistryAPI
       description: |-
         RegistryAPI is the component registry: what an organization has published,
@@ -45,10 +28,27 @@ tags:
         while what already runs it keeps running.
 
         A component's resource name is `components/{component}`, such as
-        `components/cloud-sql`, and its `uid` addresses it too, as
+        `components/cloud-sql`, and its `id` addresses it too, as
         `components/cmp-7q2k9m4x8p1c`. A component's name never changes. A
         version's resource name is `components/{component}/versions/{digest}`, and
         a tag's is `components/{component}/tags/{tag}`.
+    - name: ChangeSetAPI
+      description: |-
+        ChangeSetAPI manages change sets: proposals against the components of one
+        environment. Add a component from the registry, change its version, set or
+        remove values, remove it; each request cuts one immutable revision.
+        Nothing here plans or applies.
+
+        A change set's resource name is
+        `projects/{project}/environments/{environment}/changesets/{changeset}`.
+        Admiral picks the last segment, the change set's `id`: `cs-` and twelve
+        base36 characters. A client that has only the id reads the change set as
+        `projects/-/environments/-/changesets/cs-01jg7m3k2x9q`.
+
+        Values are JSON text in `*_json` fields, so an integer above 2^53 keeps
+        every digit. A map whose only key is `$ref` is a reference to another
+        component's output (`{"$ref": "users-db.connection_name"}`); a real value
+        of that shape is written with `$$ref`.
     - name: EnvironmentAPI
       description: |-
         EnvironmentAPI manages environments within a project.
@@ -59,9 +59,9 @@ tags:
         An environment's resource name is
         `projects/{project}/environments/{environment}`. The last segment is the
         environment's name, such as `projects/payments-api/environments/dev`, and
-        its `uid` addresses it too, as `projects/-/environments/env-01je3n6r1k8w`.
+        its `id` addresses it too, as `projects/-/environments/env-01je3n6r1k8w`.
         A name can be changed with RenameEnvironment. A client that keeps a reference to an environment keeps
-        its `uid`, which never changes.
+        its `id`, which never changes.
     - name: ServiceAccountAPI
       description: |-
         ServiceAccountAPI manages the organization's service accounts. A service
@@ -71,10 +71,10 @@ tags:
         with CreateServiceAccount.
 
         A service account's resource name is `serviceAccounts/{service_account}`,
-        such as `serviceAccounts/ci-deployer`. Its `uid` addresses it too, as
+        such as `serviceAccounts/ci-deployer`. Its `id` addresses it too, as
         `serviceAccounts/sa-01jk2r8m4q7t`. A name can be changed with
         RenameServiceAccount. A client that keeps a reference to a service account
-        keeps its `uid`, which never changes.
+        keeps its `id`, which never changes.
     - name: IssuerAPI
       description: |-
         IssuerAPI manages the issuers the organization's service accounts accept
@@ -86,7 +86,7 @@ tags:
         issuer named before anything enrolls, and for accepting rotated keys.
 
         An issuer's resource name is `issuers/{issuer}`, such as
-        `issuers/github-actions`. Its `uid` addresses it too, as
+        `issuers/github-actions`. Its `id` addresses it too, as
         `issuers/iss-4m8q2x7k1p9c`. A name can be changed with RenameIssuer.
     - name: AgentAPI
       description: |-
@@ -99,9 +99,9 @@ tags:
         environment itself.
 
         An agent's resource name is `agents/{agent}`. The segment is the agent's
-        name, such as `agents/k8s-prod`, and its `uid` addresses it too, as
+        name, such as `agents/k8s-prod`, and its `id` addresses it too, as
         `agents/agt-01jb2f9h6t0c`. A name can be changed with RenameAgent. A client
-        that keeps a reference to an agent keeps its `uid`, which never changes.
+        that keeps a reference to an agent keeps its `id`, which never changes.
     - name: JobAPI
       description: |-
         JobAPI reads and cancels the jobs Admiral hands agents.
@@ -110,7 +110,7 @@ tags:
         `projects/{project}/environments/{environment}/runs/{run}/jobs/{job}`. A
         probe has no run and its resource name is under its agent,
         `agents/{agent}/jobs/{job}`.
-        The job segment is always the job's `uid`. Because a `uid` is unique, `-`
+        The job segment is always the job's `id`. Because an `id` is unique, `-`
         stands in for any parent segment, so
         `projects/-/environments/-/runs/-/jobs/job-01jk4w0d7s2e` reads a job without
         knowing its run.
@@ -136,14 +136,11 @@ tags:
         exchange for it is a different thing and never appears here.
 
         A key's resource name is `users/{user}/apiKeys/{api_key}`, where `{user}`
-        is the caller's user uid, such as
-        `users/usr-01j9t5b6c3h1/apiKeys/ci-deploy`. The key's `uid` addresses it
+        is the caller's user id, such as
+        `users/usr-01j9t5b6c3h1/apiKeys/ci-deploy`. The key's `id` addresses it
         too, as `users/-/apiKeys/key-8r3t6w1y4n9z`. A name can be changed with
         RenameApiKey. A client that keeps a reference to a key
-        keeps its `uid`, which never changes.
-
-        This API creates and lists the caller's own keys. A key bound to a
-        service account is named under `serviceAccounts/{service_account}`.
+        keeps its `id`, which never changes.
     - name: CredentialAPI
       description: |-
         CredentialAPI manages the credentials an organization registers for reaching
@@ -163,9 +160,9 @@ tags:
         metadata only.
 
         A credential's resource name is `credentials/{credential}`, such as
-        `credentials/ghcr-read`, and its `uid` addresses it too, as
+        `credentials/ghcr-read`, and its `id` addresses it too, as
         `credentials/cred-01jd8x4q2m7a`. A name can be changed with
-        RenameCredential. A source holds the credential's `uid`, so a rename
+        RenameCredential. A source holds the credential's `id`, so a rename
         leaves it bound.
     - name: HealthcheckAPI
       description: |-
@@ -183,11 +180,11 @@ tags:
         on that service, such as `integrations/github/connections/acme`, with a
         settings block for its integration and a status. An organization connects
         a GitHub account once, here, and a source then names the connection by
-        its `uid`.
+        its `id`.
 
         A connection's name defaults to the vendor account's login, and it can be
-        changed with RenameConnection. Its `uid` addresses it too, as
-        `integrations/github/connections/int-01jd8x4q2m7a`, and never changes.
+        changed with RenameConnection. Its `id` addresses it too, as
+        `integrations/github/connections/con-01jd8x4q2m7a`, and never changes.
 
         The GitHub integration is Admiral's own GitHub App. A connection to it is
         an installation of that App, and holds no credential of yours: Admiral's
@@ -198,14 +195,6 @@ tags:
         returns the vendor URL to open, the person installs Admiral's app there,
         the vendor returns to Admiral with a code, and `ConnectIntegration` turns
         that callback into a connection.
-    - name: UserAPI
-      description: |-
-        UserAPI provides user profile retrieval and the list of an organization's members.
-        The caller's own API keys are managed through ApiKeyAPI.
-
-        A user's resource name is `users/{user}`, where the segment is the user's `uid`,
-        such as `users/usr-01j9t5b6c3h1`. The segment is never the email address,
-        which can change.
     - name: InvitationAPI
       description: |-
         InvitationAPI brings a person into the caller's organization.
@@ -222,8 +211,12 @@ tags:
 
         Every request acts on the caller's own organization; none names one.
 
+        Everyone who accepts an invitation joins as a member. An invitation never
+        makes anyone an owner; an owner does that with
+        OrganizationAPI.AddOrganizationOwner once the person has joined.
+
         An invitation's resource name is `invitations/{invitation}`, where the segment is
-        the invitation's `uid`, such as `invitations/inv-01jm4c7v2x9q`.
+        the invitation's `id`, such as `invitations/inv-01jm4c7v2x9q`.
     - name: OrganizationAPI
       description: |-
         OrganizationAPI exposes the caller's OWN organization.
@@ -233,13 +226,17 @@ tags:
         suspension, and deletion are administrative operations and are not part of
         this API.
 
-        No request names an organization. The caller's organization comes from
-        their token, so there is nothing to pass, nothing to get wrong, and no way
-        to name another organization.
+        Every request acts on the caller's own organization, which comes from
+        their token. A request that takes a resource name names it, or names it as
+        `organizations/me`; no request reaches another organization.
 
         An organization's resource name is `organizations/{organization}`, such as
         `organizations/acme`. The segment is the name the organization signs in
-        under, and its `uid` never changes.
+        under, and its `id` never changes.
+
+        The people who own an organization are listed in `owner_ids`. Everyone else
+        in it is a member. Ownership is granted and given up only with
+        AddOrganizationOwner and RemoveOrganizationOwner, never by an invitation.
     - name: ProjectAPI
       description: |-
         ProjectAPI manages projects within an organization.
@@ -248,19 +245,16 @@ tags:
         environments one system is deployed to, such as dev, staging and prod.
 
         A project's resource name is `projects/{project}`. The segment is the
-        project's name, such as `projects/payments-api`, and its `uid` addresses it
+        project's name, such as `projects/payments-api`, and its `id` addresses it
         too, as `projects/prj-01jd8x4q2m7a`. A name can be changed with
         RenameProject. A client that keeps a reference to a project keeps its
-        `uid`, which never changes.
+        `id`, which never changes.
     - name: RunAPI
       description: |-
         RunAPI plans and applies. A run belongs to an environment and has one plan
         phase and, when its plan is approved and applied, one apply phase.
 
-        A run's source is either a change set revision, which proposes a change,
-        or what the environment desires, the configuration each component was last
-        applied with. A desired run checks for drift (refresh-only, never applied)
-        or reapplies it (a full plan of the chosen components, then apply).
+        A run's source is a change set revision, which proposes a change.
 
         When the environment moves, an open change set falls behind and its
         planned run cannot apply; the run of its rebased revision supersedes it.
@@ -270,7 +264,7 @@ tags:
         A run's resource name is
         `projects/{project}/environments/{environment}/runs/{run}`,
         such as `projects/payments-api/environments/dev/runs/run-01jh2c8v5n4r`.
-        The last segment is the run's uid. Because a uid is unique, `-` may stand
+        The last segment is the run's id. Because an id is unique, `-` may stand
         for the project and the environment when a run is addressed, as in
         `projects/-/environments/-/runs/run-01jh2c8v5n4r`.
     - name: SourceAPI
@@ -285,8 +279,8 @@ tags:
         The organization comes from the caller's token, so no request names it.
 
         A source's resource name is `sources/{source}`, such as `sources/bitnami`,
-        and its `uid` addresses it too, as `sources/src-01jd8x4q2m7a`. A name can be
-        changed with RenameSource. A component's origin holds the source's `uid`, so a
+        and its `id` addresses it too, as `sources/src-01jd8x4q2m7a`. A name can be
+        changed with RenameSource. A component's origin holds the source's `id`, so a
         rename leaves it in place.
 
         A source's trigger says what causes a version to exist. With REQUEST, a
@@ -297,6 +291,15 @@ tags:
 
         Nothing on this service returns a credential or a token. A member who
         imports through a source uses its grant and never sees it.
+    - name: UserAPI
+      description: |-
+        UserAPI provides user profile retrieval and the list of an organization's members.
+        Everyone in an organization is a member; the organization lists which of them
+        own it. The caller's own API keys are managed through ApiKeyAPI.
+
+        A user's resource name is `users/{user}`, where the segment is the user's `id`,
+        such as `users/usr-01j9t5b6c3h1`. The segment is never the email address,
+        which can change. `users/me` names the caller.
 consumes:
     - application/json
 produces:
@@ -332,15 +335,23 @@ paths:
                   description: |-
                     An AIP-160 filter expression. Filterable fields are `resource_name`,
                     `name`, `display_name`, `kind`, and `assignable_to`, the agents a project's
-                    environments may be assigned (a project uid).
+                    environments may be assigned (a project id).
 
                     Example: `kind = KUBERNETES AND assignable_to = "prj-4m8q2x7k1p9c"`
 
                     `resource_name` takes the full resource name and `name` the short name,
                     as in `name = "k8s-prod"`.
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `name` and `updated_at`. Left empty, the list keeps the order stated above. An
+                    unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -473,7 +484,7 @@ paths:
                   schema:
                     type: object
                     properties:
-                        uid:
+                        id:
                             type: string
                             description: |-
                                 `agt-` and twelve base36 characters. Never changes and is never reused,
@@ -486,7 +497,7 @@ paths:
                                 set on create and changed only by RenameAgent. Its service account takes
                                 the same name. Lowercase letters, digits and hyphens, starting with a
                                 letter and ending with a letter or digit, 1 to 63 characters. It may not
-                                have the shape of a uid (`agt-` and twelve characters).
+                                have the shape of an id (`agt-` and twelve characters).
                         display_name:
                             type: string
                             description: |-
@@ -494,6 +505,7 @@ paths:
                                 the name when it is unset.
                         kind:
                             $ref: '#/definitions/v1AgentKind'
+                            description: What the agent deploys. Set on create.
                         settings:
                             $ref: '#/definitions/v1AgentSettings'
                         approval:
@@ -515,7 +527,7 @@ paths:
                             description: '`sa-`: the service account the agent runs as, made with it.'
                             readOnly: true
                         health:
-                            $ref: '#/definitions/AgentHealth'
+                            $ref: '#/definitions/v1AgentHealth'
                             readOnly: true
                         report:
                             $ref: '#/definitions/v1AgentReport'
@@ -531,6 +543,10 @@ paths:
                             $ref: '#/definitions/v1ActorRef'
                             readOnly: true
                         created_at:
+                            type: string
+                            format: date-time
+                            readOnly: true
+                        updated_at:
                             type: string
                             format: date-time
                             readOnly: true
@@ -686,8 +702,16 @@ paths:
 
                     Example: `status = QUEUED AND agent_id = "agt-01jb2f9h6t0c"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`. Left empty, the list keeps the order stated above. An
+                    unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -803,7 +827,7 @@ paths:
     /v1/agents/{agent}/rename:
         post:
             summary: |-
-                RenameAgent gives an agent a new name. Its `uid`, its service account, its
+                RenameAgent gives an agent a new name. Its `id`, its service account, its
                 grants and its assignments stay the same. Afterwards the old resource name
                 is not found, and a new agent may take the old name.
             description: |-
@@ -902,8 +926,16 @@ paths:
 
                     Example: `status = ACTIVE AND labels.team = "payments"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `name`, `updated_at`. Left empty, the list keeps the
+                    order stated above. An unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -1052,7 +1084,7 @@ paths:
             summary: |-
                 DeleteComponent removes a component. The changesets and runs that used
                 it still read its versions. The name is then free: a later publish under
-                it creates a new component with a new uid.
+                it creates a new component with a new id.
             description: |-
                 - FAILED_PRECONDITION while any environment runs one of its versions
                     or an open changeset uses it. The message names them.
@@ -1119,7 +1151,7 @@ paths:
                   schema:
                     type: object
                     properties:
-                        uid:
+                        id:
                             type: string
                             description: |-
                                 `cmp-` and twelve base36 characters. Never changes and is never reused,
@@ -1180,10 +1212,10 @@ paths:
                             type: string
                             format: date-time
                             readOnly: true
-                        successor_component_id:
+                        successor_id:
                             type: string
                             description: |-
-                                The uid of the component to use instead, `cmp-`; set only while
+                                The id of the component to use instead, `cmp-`; set only while
                                 DEPRECATED.
                             readOnly: true
                         etag:
@@ -1394,8 +1426,16 @@ paths:
 
                     Example: `status = PUBLISHED AND kind = HELM`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`. Left empty, the list keeps the order stated above. An
+                    unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -1408,7 +1448,7 @@ paths:
                 digest,
                 `components/cloud-sql/versions/sha256:<hex>`, and the last segment also
                 takes a tag (`components/cloud-sql/versions/v1.2.0`) or the version's
-                uid (`components/-/versions/ver-<uid>`).
+                id (`components/-/versions/ver-<id>`).
             description: |-
                 - NOT_FOUND when no version has that resource name.
 
@@ -1514,8 +1554,16 @@ paths:
 
                     Example: `type = GITHUB_APP AND labels.team = "platform"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `name`, `updated_at`. Left empty, the list keeps the
+                    order stated above. An unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -1595,7 +1643,7 @@ paths:
             summary: |-
                 DeleteCredential removes a credential and destroys its secret. Versions
                 already published are unaffected, and their provenance keeps the
-                credential's uid and name as history. A source that held it moves to
+                credential's id and name as history. A source that held it moves to
                 NEEDS_ATTENTION.
             description: |-
                 - PERMISSION_DENIED without permission to manage credentials, which
@@ -1668,7 +1716,7 @@ paths:
                   schema:
                     type: object
                     properties:
-                        uid:
+                        id:
                             type: string
                             description: |-
                                 `cred-` and twelve base36 characters. Never changes and is never
@@ -1681,7 +1729,7 @@ paths:
                                 credentials, set on create and changed only by RenameCredential.
                                 Lowercase letters, digits and hyphens, starting with a letter and ending
                                 with a letter or digit, 1 to 63 characters. It may not have the shape of a
-                                uid (`cred-` and twelve characters).
+                                id (`cred-` and twelve characters).
                         display_name:
                             type: string
                             description: |-
@@ -1747,7 +1795,7 @@ paths:
     /v1/credentials/{credential}/rename:
         post:
             summary: |-
-                RenameCredential gives a credential a new name. Its `uid`, its secret
+                RenameCredential gives a credential a new name. Its `id`, its secret
                 and the sources that hold it stay the same. Afterwards the old resource
                 name is not found, and a new credential may take the old name.
             description: |-
@@ -1807,6 +1855,14 @@ paths:
                   format: int32
                 - name: page_token
                   description: Opaque pagination token from a previous response.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `name`. Left empty, the list keeps the order stated above. An
+                    unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -1879,8 +1935,16 @@ paths:
 
                     Example: `status = NEEDS_ATTENTION AND name = "acme"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `name`, `updated_at`. Left empty, the list keeps the
+                    order stated above. An unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -2001,7 +2065,7 @@ paths:
     /v1/integrations/{integration}/connections/{connection}/rename:
         post:
             summary: |-
-                RenameConnection gives a connection a new name. Its `uid` stays the
+                RenameConnection gives a connection a new name. Its `id` stays the
                 same, so every source that names it keeps working. Afterwards the old
                 resource name is not found, and a new connection may take the old name.
             description: |-
@@ -2111,13 +2175,20 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `email`, `role` and
-                    `status`.
+                    An AIP-160 filter expression. Filterable fields are `email` and `status`.
 
-                    Example: `status = PENDING AND role = ADMIN`
+                    Example: `status = PENDING AND email = "alex@example.com"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`. Left empty, the list keeps the order stated above. An
+                    unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -2125,14 +2196,14 @@ paths:
                 - InvitationAPI
         post:
             summary: |-
-                CreateInvitation invites an address into the caller's organization for a role and
-                sends the mail. Returns the invitation; the link is only ever in the mail.
+                CreateInvitation invites an address into the caller's organization as a
+                member and sends the mail. Returns the invitation; the link is only ever in
+                the mail.
             description: |-
                 A live invitation for the same address is retired and replaced, so a retry
                 or a "send it again" is this same call.
 
                   - ALREADY_EXISTS when the address is already a member.
-                  - INVALID_ARGUMENT for OWNER. An organization has exactly one owner.
 
                 Scope: `user:write`
             operationId: InvitationAPI_CreateInvitation
@@ -2147,7 +2218,7 @@ paths:
                         $ref: '#/definitions/googleRpcStatus'
             parameters:
                 - name: invitation
-                  description: 'The invitation to issue: `email` and `role`. The server mints its resource name.'
+                  description: 'The invitation to issue: its `email`. The server mints its resource name.'
                   in: body
                   required: true
                   schema:
@@ -2230,8 +2301,16 @@ paths:
 
                     Example: `name = "github-actions"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `name`, `updated_at`. Left empty, the list keeps the
+                    order stated above. An unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -2336,7 +2415,7 @@ paths:
     /v1/issuers/{issuer}/rename:
         post:
             summary: |-
-                RenameIssuer gives an issuer a new name. Its `uid`, `iss`, keys and the
+                RenameIssuer gives an issuer a new name. Its `id`, `iss`, keys and the
                 service accounts that trust it stay the same. Afterwards the old resource
                 name is not found, and a new issuer may take the old name.
             description: |-
@@ -2398,21 +2477,6 @@ paths:
             tags:
                 - IssuerAPI
     /v1/organization:
-        get:
-            summary: GetOrganization returns the caller's own organization.
-            description: 'Scope: `organization:read`'
-            operationId: OrganizationAPI_GetOrganization
-            responses:
-                "200":
-                    description: A successful response.
-                    schema:
-                        $ref: '#/definitions/v1GetOrganizationResponse'
-                default:
-                    description: An unexpected error response.
-                    schema:
-                        $ref: '#/definitions/googleRpcStatus'
-            tags:
-                - OrganizationAPI
         patch:
             summary: UpdateOrganization updates the caller's own organization's mutable settings.
             description: |-
@@ -2444,6 +2508,99 @@ paths:
                   required: true
                   schema:
                     $ref: '#/definitions/organizationV1Organization'
+            tags:
+                - OrganizationAPI
+    /v1/organizations/{organization}:
+        get:
+            summary: |-
+                GetOrganization returns the caller's own organization, by its resource
+                name or as `organizations/me`.
+            description: |-
+                - NOT_FOUND when the resource name is not the caller's organization.
+
+                Scope: `organization:read`
+            operationId: OrganizationAPI_GetOrganization
+            responses:
+                "200":
+                    description: A successful response.
+                    schema:
+                        $ref: '#/definitions/v1GetOrganizationResponse'
+                default:
+                    description: An unexpected error response.
+                    schema:
+                        $ref: '#/definitions/googleRpcStatus'
+            parameters:
+                - name: organization
+                  in: path
+                  required: true
+                  type: string
+            tags:
+                - OrganizationAPI
+    /v1/organizations/{organization}/add-owner:
+        post:
+            summary: |-
+                AddOrganizationOwner makes a member of the caller's organization one of
+                its owners. Adding someone who is already an owner succeeds and changes
+                nothing. Only an owner may call it.
+            description: |-
+                - NOT_FOUND when `user_id` is not a member of the organization.
+
+                Scope: `organization:write`
+            operationId: OrganizationAPI_AddOrganizationOwner
+            responses:
+                "200":
+                    description: A successful response.
+                    schema:
+                        $ref: '#/definitions/v1AddOrganizationOwnerResponse'
+                default:
+                    description: An unexpected error response.
+                    schema:
+                        $ref: '#/definitions/googleRpcStatus'
+            parameters:
+                - name: organization
+                  in: path
+                  required: true
+                  type: string
+                - name: body
+                  in: body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/OrganizationAPIAddOrganizationOwnerBody'
+            tags:
+                - OrganizationAPI
+    /v1/organizations/{organization}/remove-owner:
+        post:
+            summary: |-
+                RemoveOrganizationOwner makes one of the organization's owners an
+                ordinary member again. They stay in the organization. Removing someone
+                who is not an owner succeeds and changes nothing. Only an owner may call
+                it, and an owner may remove themselves.
+            description: |-
+                - NOT_FOUND when `user_id` is not a member of the organization.
+                  - FAILED_PRECONDITION when they are the last owner. An organization
+                    always has at least one.
+
+                Scope: `organization:write`
+            operationId: OrganizationAPI_RemoveOrganizationOwner
+            responses:
+                "200":
+                    description: A successful response.
+                    schema:
+                        $ref: '#/definitions/v1RemoveOrganizationOwnerResponse'
+                default:
+                    description: An unexpected error response.
+                    schema:
+                        $ref: '#/definitions/googleRpcStatus'
+            parameters:
+                - name: organization
+                  in: path
+                  required: true
+                  type: string
+                - name: body
+                  in: body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/OrganizationAPIRemoveOrganizationOwnerBody'
             tags:
                 - OrganizationAPI
     /v1/projects:
@@ -2484,8 +2641,16 @@ paths:
 
                     Example: `labels.team = "logistics" AND name = "inventory-api"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `name`, `updated_at`. Left empty, the list keeps the
+                    order stated above. An unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -2623,7 +2788,7 @@ paths:
                   schema:
                     type: object
                     properties:
-                        uid:
+                        id:
                             type: string
                             description: |-
                                 `prj-` and twelve base36 characters. Never changes and is never reused,
@@ -2635,7 +2800,7 @@ paths:
                                 The name, such as `payments-api`. Unique among the organization's
                                 projects, set on create and changed only by RenameProject. Lowercase
                                 letters, digits and hyphens, starting with a letter and ending with a
-                                letter or digit, 1 to 63 characters. It may not have the shape of a uid
+                                letter or digit, 1 to 63 characters. It may not have the shape of an id
                                 (`prj-` and twelve characters).
                         display_name:
                             type: string
@@ -2727,8 +2892,16 @@ paths:
                     Example: `labels.region = "us-east-1" AND name = "prod"`, or
                     `resource_name = "projects/-/environments/prod"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `name` and `updated_at`. Left empty, the list keeps the order stated above. An
+                    unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -2885,7 +3058,7 @@ paths:
                   schema:
                     type: object
                     properties:
-                        uid:
+                        id:
                             type: string
                             description: |-
                                 `env-` and twelve base36 characters. Never changes and is never reused,
@@ -2898,7 +3071,7 @@ paths:
                                 projects may each have a `prod`. Set on create and changed only by
                                 RenameEnvironment. Lowercase letters, digits and hyphens, starting with
                                 a letter and ending with a letter or digit, 1 to 63 characters. It may
-                                not have the shape of a uid (`env-` and twelve characters).
+                                not have the shape of an id (`env-` and twelve characters).
                         display_name:
                             type: string
                             description: |-
@@ -2912,7 +3085,7 @@ paths:
                                 "Shared staging for QA validation before prod promotion").
                         project_id:
                             type: string
-                            description: The project's uid, which survives a rename of the project.
+                            description: The project's id, which survives a rename of the project.
                             readOnly: true
                         labels:
                             type: object
@@ -2936,28 +3109,6 @@ paths:
                         approval:
                             $ref: '#/definitions/v1ApprovalRule'
                             description: What an apply here needs before it runs. Unset needs nothing.
-                        infra_backend:
-                            $ref: '#/definitions/v1InfraBackend'
-                            description: |-
-                                Where its Terraform components' state lives. Admiral writes it into every
-                                run at a location it derives per component, and a component may replace
-                                it. Absent means hosted state. Fixed once a Terraform component in the
-                                environment has applied.
-                        infra_engine:
-                            $ref: '#/definitions/v1InfraEngineVersion'
-                            description: |-
-                                The engine and exact version its Terraform components run. A component
-                                whose `required_version` is exact runs this engine at that version
-                                instead, and does not block a change here. Setting it is refused when a
-                                component's range refuses it, when it is below a version a component last
-                                applied with, or when a placed agent cannot run it; the refusal names
-                                every such component. Each component moves to it at its next plan.
-                        tracking:
-                            $ref: '#/definitions/v1Tracking'
-                            description: |-
-                                How the environment takes newly published versions of the components it
-                                runs. Unset, the environment is pinned: a publish changes nothing here,
-                                and it moves only by a change set someone writes.
                         generation:
                             type: string
                             format: int64
@@ -3049,8 +3200,16 @@ paths:
 
                     Example: `status = OPEN AND title = "Bump web to 2.3.0"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `updated_at` and `title`. Left empty, the list
+                    keeps the order stated above. An unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -3059,7 +3218,7 @@ paths:
         post:
             summary: |-
                 CreateChangeSet opens a change set against an environment. Admiral picks
-                its uid. Edits given here cut revision 1 in the same request; with none,
+                its id. Edits given here cut revision 1 in the same request; with none,
                 it has no revision until its first edit. The whole request is the REST
                 body, because `edits` describe the act, not the change set.
             description: |-
@@ -3096,7 +3255,7 @@ paths:
                 - ChangeSetAPI
     /v1/projects/{project}/environments/{environment}/changesets/{changeset}:
         get:
-            summary: GetChangeSet returns a change set and its head revision with entries.
+            summary: GetChangeSet returns a change set and its latest revision with entries.
             description: |-
                 - NOT_FOUND when no change set has that resource name.
 
@@ -3171,37 +3330,40 @@ paths:
                   schema:
                     type: object
                     properties:
-                        uid:
+                        id:
                             type: string
                             description: |-
                                 `cs-` and twelve base36 characters, the last segment of `resource_name`. Never
                                 changes and is never reused.
                             readOnly: true
+                        title:
+                            type: string
                         description:
                             type: string
-                        project_id:
-                            type: string
-                            description: The uid of the project the change set's environment is in.
-                            readOnly: true
                         environment_id:
                             type: string
                             description: |-
-                                The uid of the environment the change set proposes against. It never
+                                The id of the environment the change set proposes against. It never
                                 changes.
                             readOnly: true
-                        title:
-                            type: string
-                        reverts_change_set_id:
+                        original_id:
                             type: string
                             description: |-
-                                Set on a change set made by RevertChangeSet: the change set it reverts.
-                                It may apply while that change set's partial apply holds the environment.
+                                Set only on a change set made by RevertChangeSet: the change set it
+                                undoes. It may apply while that change set's partial apply holds the
+                                environment.
                             readOnly: true
-                        reverted_by_change_set_id:
+                        revert_id:
                             type: string
                             description: |-
-                                Set when another change set reverted this one: the change set that did.
-                                Empty for a revert in place.
+                                Set on a change set another change set reverted: the change set that
+                                undid it. Empty for a revert in place.
+                            readOnly: true
+                        latest_revision_id:
+                            type: string
+                            description: |-
+                                The `rev-` id of the change set's latest revision, the one a run plans;
+                                empty before its first edit.
                             readOnly: true
                         latest_run_id:
                             type: string
@@ -3215,13 +3377,9 @@ paths:
                         behind:
                             type: boolean
                             description: |-
-                                The environment moved since the head revision's base. It cannot apply
-                                until RebaseChangeSet brings it up to date.
-                            readOnly: true
-                        head_revision:
-                            type: integer
-                            format: int32
-                            description: 0 until the first edit.
+                                The environment moved past the latest revision's
+                                `environment_generation`. It cannot apply until RebaseChangeSet brings it
+                                up to date.
                             readOnly: true
                         etag:
                             type: string
@@ -3249,8 +3407,8 @@ paths:
     /v1/projects/{project}/environments/{environment}/changesets/{changeset}/components/{component}/values:
         get:
             summary: |-
-                GetComponentValues returns one component's values as the head revision
-                leaves them, with the head's number, which an upload sends back as
+                GetComponentValues returns one component's values as the latest revision
+                leaves them, with that revision's number, which an upload sends back as
                 `if_revision`. By default only the values set on it, which is what review
                 and diff show; with `effective`, the whole tree the component will
                 receive, each value labelled with where it came from.
@@ -3298,7 +3456,7 @@ paths:
     /v1/projects/{project}/environments/{environment}/changesets/{changeset}/diff:
         get:
             summary: |-
-                DiffChangeSet returns, per component the head revision touches, the
+                DiffChangeSet returns, per component the latest revision touches, the
                 action, the version before and after, each changed path before and after,
                 and the component's violations.
             description: 'Scope: `changeset:read`'
@@ -3373,8 +3531,8 @@ paths:
                 A contract violation is accepted: it is stored on the revision and
                 returned.
             description: |-
-                - FAILED_PRECONDITION when `if_revision` is not the head (the message
-                    names the head), when the change set is not open or its apply is
+                - FAILED_PRECONDITION when `if_revision` is not the latest revision's
+                    number (the message names the latest), when the change set is not open or its apply is
                     running or holding the environment, when a version is revoked (the
                     message carries the recorded reason), and when a component would
                     land on no agent assignment that may run it and serves its providers
@@ -3417,7 +3575,7 @@ paths:
         post:
             summary: |-
                 RebaseChangeSet re-applies the change set onto its environment as it is
-                now and cuts one revision with cause REBASE. A change set falls behind
+                now and cuts one revision with trigger REBASE. A change set falls behind
                 whenever its environment moves, and cannot apply until it is rebased.
             description: |-
                 Every conflict needs a resolution, and resolving any dismisses every
@@ -3425,7 +3583,7 @@ paths:
                 its plan does the same thing to every resource, as ApproveRun says.
 
                   - FAILED_PRECONDITION when it is not behind, when `if_revision` is not
-                    the head, when the change set is not open or its apply is running,
+                    the latest revision's number, when the change set is not open or its apply is running,
                     and when a conflict has no resolution or a resolution matches no
                     conflict (the message names each).
 
@@ -3469,9 +3627,10 @@ paths:
             description: |-
                 A change set that holds its environment is reverted in place: a new
                 revision of the same change set, for the components named or every one it
-                touched. When every component is back, it reads REVERTED; when some are
-                kept, it reads APPLIED with what it kept. A change set that has closed is
-                reverted by a new change set, for the components named or every one it
+                touched, with trigger REVERT. When every component is back, it reads
+                REVERTED; when some are kept, it reads APPLIED with what it kept. A
+                change set that has closed is reverted by a new change set whose
+                `original_id` names it, for the components named or every one it
                 touched, which may apply only while the environment has not moved past
                 it.
 
@@ -3546,6 +3705,14 @@ paths:
                   in: query
                   required: false
                   type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at` and `number`. Left empty, the list keeps the order
+                    stated above. An unknown field is INVALID_ARGUMENT.
+                  in: query
+                  required: false
+                  type: string
             tags:
                 - ChangeSetAPI
     /v1/projects/{project}/environments/{environment}/changesets/{changeset}/revisions/{revision}:
@@ -3587,13 +3754,13 @@ paths:
     /v1/projects/{project}/environments/{environment}/changesets/{changeset}/revisions/{revision}/artifact:
         get:
             summary: |-
-                GetArtifact returns a prepared revision's artifact, with every value the
+                GetArtifact returns a rendered revision's artifact, with every value the
                 component marks sensitive replaced by `sha256:` and the first twelve hex
                 characters of its digest, so a change stays visible and the value does
                 not: a Kubernetes Secret's `data` and `stringData`, and a Terraform
                 variable declared `sensitive`.
             description: |-
-                - FAILED_PRECONDITION when the revision is not prepared.
+                - FAILED_PRECONDITION when the revision is not rendered.
 
                 Scope: `changeset:read`
             operationId: ChangeSetAPI_GetArtifact
@@ -3625,21 +3792,21 @@ paths:
                   type: string
             tags:
                 - ChangeSetAPI
-    /v1/projects/{project}/environments/{environment}/changesets/{changeset}/revisions/{revision}/prepare:
+    /v1/projects/{project}/environments/{environment}/changesets/{changeset}/revisions/{revision}/render:
         get:
             summary: |-
-                GetPrepare returns the prepare of one revision: its status, findings,
+                GetRender returns the render of one revision: its status, warnings,
                 error and artifact digest.
             description: |-
-                - NOT_FOUND when that revision was never prepared.
+                - NOT_FOUND when that revision was never rendered.
 
                 Scope: `changeset:read`
-            operationId: ChangeSetAPI_GetPrepare
+            operationId: ChangeSetAPI_GetRender
             responses:
                 "200":
                     description: A successful response.
                     schema:
-                        $ref: '#/definitions/v1GetPrepareResponse'
+                        $ref: '#/definitions/v1GetRenderResponse'
                 default:
                     description: An unexpected error response.
                     schema:
@@ -3721,6 +3888,14 @@ paths:
                   in: query
                   required: false
                   type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `name`. Left empty, the list keeps the order stated above. An
+                    unknown field is INVALID_ARGUMENT.
+                  in: query
+                  required: false
+                  type: string
             tags:
                 - EnvironmentAPI
     /v1/projects/{project}/environments/{environment}/components/{component}:
@@ -3799,13 +3974,13 @@ paths:
     /v1/projects/{project}/environments/{environment}/rename:
         post:
             summary: |-
-                RenameEnvironment gives an environment a new name. Its `uid`, what it
+                RenameEnvironment gives an environment a new name. Its `id`, what it
                 runs and its change sets stay the same. Afterwards the old resource name
                 is not found, and a new environment in the project may take the old name.
             description: |-
                 A Terraform workspace on Admiral's hosted state is named
                 `<project>_<environment>_<component>`, so a `cloud` block that names the
-                old name stops resolving too. Name the workspace `<environment uid>_<component>`,
+                old name stops resolving too. Name the workspace `<environment id>_<component>`,
                 such as `env-01je3n6r1k8w_web`, to keep it working across renames.
 
                   - ALREADY_EXISTS when another environment in the project has the new
@@ -3842,9 +4017,7 @@ paths:
                 - EnvironmentAPI
     /v1/projects/{project}/environments/{environment}/runs:
         get:
-            summary: |-
-                ListRuns lists the runs of an environment, newest first. Without a
-                `kind` in the filter it lists change set runs.
+            summary: ListRuns lists the runs of an environment, newest first.
             description: 'Scope: `run:read`'
             operationId: RunAPI_ListRuns
             responses:
@@ -3881,13 +4054,19 @@ paths:
                 - name: filter
                   description: |-
                     An AIP-160 filter expression. Filterable fields:
-                      - `uid`: runs by uid, for fetching several at once.
+                      - `id`: runs by id, for fetching several at once.
                       - `change_set_id`: the runs of one change set.
                       - `status`: the run's status, such as `PLANNED`.
-                      - `kind`: `"change_set"`, `"drift_check"` or `"reapply"`, which is
-                        what started the run (a revision, or `desired` with its mode).
 
-                    Example: `status = PLANNED AND kind = "change_set"`
+                    Example: `status = PLANNED`
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`. Left empty, the list keeps the order stated above.
+                    An unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -3895,9 +4074,8 @@ paths:
                 - RunAPI
         post:
             summary: |-
-                CreateRun starts a run in the environment named by `parent`. For a
-                change set revision it prepares the revision if needed, then plans it.
-                For what is desired it checks for drift or plans a reapply.
+                CreateRun starts a run of a change set revision in the environment named
+                by `parent`: it renders the revision if needed, then plans it.
             description: |-
                 - NOT_FOUND when the environment or the revision does not exist.
                   - INVALID_ARGUMENT when the revision belongs to another environment.
@@ -3925,7 +4103,7 @@ paths:
                   required: true
                   type: string
                 - name: run
-                  description: 'The run to start: its `revision_id`, or `desired` with a mode.'
+                  description: 'The run to start: its `revision_id`.'
                   in: body
                   required: true
                   schema:
@@ -4028,8 +4206,8 @@ paths:
             description: |-
                 - NOT_FOUND when no run has that resource name.
                   - FAILED_PRECONDITION when the run is not PLANNED, an approval in
-                    `required_approval` is missing, the change set is behind, the
-                    environment is held, or the run is a drift check.
+                    `required_approval` is missing, the change set is behind, or the
+                    environment is held.
 
                 Scope: `run:apply`
             operationId: RunAPI_ApplyRun
@@ -4068,10 +4246,7 @@ paths:
                 ApproveRun approves a run's plan. Only a person approves, and not one who
                 revised the change set: the author never counts toward an approval rule,
                 and an environment that needs no approval needs none of this. An
-                approval carries to a later run of the same revision, or of a revision a
-                rebase cut without resolving a conflict, when its plan gives every
-                resource the same action and the same new value for each attribute the
-                apply changes.
+                approval covers this run's plan only.
             description: |-
                 - NOT_FOUND when no run has that resource name.
                   - FAILED_PRECONDITION when `plan_digest` is not the run's plan, or the
@@ -4111,7 +4286,7 @@ paths:
     /v1/projects/{project}/environments/{environment}/runs/{run}/cancel:
         post:
             summary: |-
-                CancelRun stops a run that is preparing, queued, planning or applying.
+                CancelRun stops a run that is rendering, queued, planning or applying.
                 An apply already changing the environment stops at the next component
                 and ends PARTIAL.
             description: |-
@@ -4197,8 +4372,16 @@ paths:
 
                     Example: `status = QUEUED AND agent_id = "agt-01jb2f9h6t0c"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`. Left empty, the list keeps the order stated above. An
+                    unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -4376,13 +4559,13 @@ paths:
     /v1/projects/{project}/rename:
         post:
             summary: |-
-                RenameProject gives a project a new name. Its `uid` and everything in it
+                RenameProject gives a project a new name. Its `id` and everything in it
                 stay the same. Afterwards the old resource name is not found, and a new
                 project may take the old name.
             description: |-
                 A Terraform workspace on Admiral's hosted state is named
                 `<project>_<environment>_<component>`, so a `cloud` block that names the
-                old name stops resolving too. Name the workspace `<environment uid>_<component>`,
+                old name stops resolving too. Name the workspace `<environment id>_<component>`,
                 such as `env-01je3n6r1k8w_web`, to keep it working across renames.
 
                   - ALREADY_EXISTS when another project has the new name.
@@ -4415,7 +4598,7 @@ paths:
         get:
             summary: |-
                 ListServiceAccounts pages through the organization's service accounts,
-                oldest first. Narrow it with `filter`, by issuer or by agent.
+                oldest first. Narrow it with `filter`, such as by issuer.
             description: 'Scope: `serviceaccount:read`'
             operationId: ServiceAccountAPI_ListServiceAccounts
             responses:
@@ -4440,15 +4623,22 @@ paths:
                 - name: filter
                   description: |-
                     An AIP-160 filter expression. Filterable fields are `resource_name`,
-                    `name`, `issuer_id`, the service accounts that trust that issuer, and
-                    `agent_id`, the one that agent runs as. `resource_name` takes the full
-                    resource name and `name` the short name; `issuer_id` and `agent_id` take
-                    a uid.
+                    `name`, and `issuer_id`, the service accounts that trust that issuer.
+                    `resource_name` takes the full resource name, `name` the short name, and
+                    `issuer_id` an id.
 
                     Example: `issuer_id = "iss-4m8q2x7k1p9c"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `name`, `updated_at`. Left empty, the list keeps the
+                    order stated above. An unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -4480,7 +4670,8 @@ paths:
                 - name: service_account
                   description: |-
                     The service account to create: `name`, `issuer_id` and `subject`, and
-                    optionally `display_name`. Output-only fields and `resource_name` are ignored.
+                    optionally `display_name` and `avatar_url`. Output-only fields and
+                    `resource_name` are ignored.
                   in: body
                   required: true
                   schema:
@@ -4559,7 +4750,7 @@ paths:
     /v1/serviceAccounts/{serviceAccount}/rename:
         post:
             summary: |-
-                RenameServiceAccount gives a service account a new name. Its `uid`,
+                RenameServiceAccount gives a service account a new name. Its `id`,
                 roles, keys and the issuer and subject it trusts stay the same.
                 Afterwards the old resource name is not found, and a new service account
                 may take the old name.
@@ -4630,8 +4821,16 @@ paths:
 
                     Example: `trigger = PUSH AND status = READY`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `name`, `updated_at`. Left empty, the list keeps the
+                    order stated above. An unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -4808,7 +5007,7 @@ paths:
                   schema:
                     type: object
                     properties:
-                        uid:
+                        id:
                             type: string
                             description: |-
                                 `src-` and twelve base36 characters. Never changes and is never reused,
@@ -4820,7 +5019,7 @@ paths:
                                 The name, such as `bitnami`. Unique among the organization's sources,
                                 set on create and changed only by RenameSource. Lowercase letters, digits
                                 and hyphens, starting with a letter and ending with a letter or digit, 1 to
-                                63 characters. It may not have the shape of a uid (`src-` and twelve
+                                63 characters. It may not have the shape of an id (`src-` and twelve
                                 characters).
                         display_name:
                             type: string
@@ -4957,7 +5156,7 @@ paths:
     /v1/sources/{source}/rename:
         post:
             summary: |-
-                RenameSource gives a source a new name. Its `uid`, its location and
+                RenameSource gives a source a new name. Its `id`, its location and
                 everything that came through it stay the same. Afterwards the old
                 resource name is not found, and a new source may take the old name.
             description: |-
@@ -5045,29 +5244,11 @@ paths:
                   type: string
             tags:
                 - SourceAPI
-    /v1/user/me:
-        get:
-            summary: |-
-                GetMe retrieves the profile of the currently authenticated user.
-                The user is identified by the authentication token provided in the request.
-            description: 'Scope: any authenticated key (no specific scope required).'
-            operationId: UserAPI_GetMe
-            responses:
-                "200":
-                    description: A successful response.
-                    schema:
-                        $ref: '#/definitions/v1GetMeResponse'
-                default:
-                    description: An unexpected error response.
-                    schema:
-                        $ref: '#/definitions/googleRpcStatus'
-            tags:
-                - UserAPI
     /v1/users:
         get:
             summary: |-
                 ListUsers returns a page of the caller's organization's members: everyone who
-                has joined, whatever their role or status. People who have been invited but
+                has joined, whatever their status. People who have been invited but
                 have not joined are not users yet; they are listed by InvitationAPI.
                 Oldest first.
             description: 'Scope: `user:read`'
@@ -5102,8 +5283,16 @@ paths:
 
                     Example: `status = ACTIVE AND email = "alex@example.com"`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `updated_at`. Left empty, the list keeps the order
+                    stated above. An unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -5111,11 +5300,16 @@ paths:
                 - UserAPI
     /v1/users/{user}:
         get:
-            summary: GetUser returns a user's profile by resource name.
+            summary: |-
+                GetUser returns a user's profile by resource name. `users/me` returns the
+                caller's own, with any key: a key needs no scope to read itself. Reading
+                another member needs the `user:read` scope.
             description: |-
                 - NOT_FOUND when no member of the caller's organization has that resource name.
+                  - PERMISSION_DENIED for `users/me` when the caller is not a person, such
+                    as a service account, and for another member without `user:read`.
 
-                Scope: `user:read`
+                Scope: none for `users/me`, `user:read` for anyone else.
             operationId: UserAPI_GetUser
             responses:
                 "200":
@@ -5179,8 +5373,16 @@ paths:
 
                     Example: `status = ACTIVE`
 
-                    `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
-                    them by uid in one call.
+                    `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
+                    them by id in one call.
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`, `name`, `updated_at`. Left empty, the list keeps the
+                    order stated above. An unknown field is INVALID_ARGUMENT.
                   in: query
                   required: false
                   type: string
@@ -5293,7 +5495,7 @@ paths:
                   schema:
                     type: object
                     properties:
-                        uid:
+                        id:
                             type: string
                             description: |-
                                 `key-` and twelve base36 characters. Never changes and is never reused,
@@ -5302,16 +5504,22 @@ paths:
                         name:
                             type: string
                             description: |-
-                                The name, such as `ci-deploy`. Unique among the binding's keys that can
+                                The name, such as `ci-deploy`. Unique among the owner's keys that can
                                 still authenticate, set on create and changed only by RenameApiKey.
                                 Lowercase letters, digits and hyphens, starting with a letter and ending
-                                with a letter or digit, 1 to 63 characters. It may not have the shape of a
-                                uid (`key-` and twelve characters).
+                                with a letter or digit, 1 to 63 characters. It may not have the shape of an
+                                id (`key-` and twelve characters).
                         display_name:
                             type: string
                             description: |-
                                 A label for people, such as "CI deploy". Optional; clients show the
                                 name when it is unset.
+                        owner_id:
+                            type: string
+                            description: |-
+                                The `usr-` id of the user who owns the key, the same user its resource
+                                name's parent names. Access tokens minted from the key act as this user.
+                            readOnly: true
                         scopes:
                             type: array
                             items:
@@ -5354,6 +5562,10 @@ paths:
                             type: string
                             format: date-time
                             readOnly: true
+                        updated_at:
+                            type: string
+                            format: date-time
+                            readOnly: true
                     description: |-
                         The key with updated fields. Its `resource_name` identifies the key, and only the
                         fields named in `update_mask` are applied. Its `etag`, when set, must
@@ -5365,7 +5577,7 @@ paths:
     /v1/users/{user}/apiKeys/{apiKey}/rename:
         post:
             summary: |-
-                RenameApiKey gives an API key a new name. Its `uid`, secret and scopes
+                RenameApiKey gives an API key a new name. Its `id`, secret and scopes
                 stay the same. Afterwards the old resource name is not found, and a new
                 key may take the old name.
             description: |-
@@ -5467,17 +5679,6 @@ definitions:
                 $ref: '#/definitions/v1AgentGrant'
         required:
             - grant
-    AgentHealth:
-        type: string
-        enum:
-            - HEALTH_UNSPECIFIED
-            - NEW
-            - ONLINE
-            - OFFLINE
-        default: HEALTH_UNSPECIFIED
-        description: |4-
-             - NEW: Never reported.
-             - OFFLINE: Has not reported for longer than twice its reporting interval.
     AgentRuntimeAPIAppendJobLogBody:
         type: object
         properties:
@@ -5537,7 +5738,7 @@ definitions:
         required:
             - attempt
             - result
-    AgentRuntimeAPIGetJobArtifactBody:
+    AgentRuntimeAPIReadJobArtifactBody:
         type: object
         properties:
             attempt:
@@ -5551,7 +5752,7 @@ definitions:
                 description: Attempt names the attempt a call belongs to.
         required:
             - attempt
-    AgentRuntimeAPIGetJobPlanFileBody:
+    AgentRuntimeAPIReadJobPlanFileBody:
         type: object
         properties:
             attempt:
@@ -5700,7 +5901,7 @@ definitions:
             if_revision:
                 type: integer
                 format: int32
-                description: When set, refused unless the head is this revision.
+                description: When set, refused unless the latest revision has this number.
             edits:
                 type: array
                 items:
@@ -5712,7 +5913,7 @@ definitions:
             if_revision:
                 type: integer
                 format: int32
-                description: When set, refused unless the head is this revision.
+                description: When set, refused unless the latest revision has this number.
             resolutions:
                 type: array
                 items:
@@ -5758,20 +5959,6 @@ definitions:
         description: RenameCredentialRequest gives a credential a new name.
         required:
             - new_name
-    DesiredMode:
-        type: string
-        enum:
-            - MODE_UNSPECIFIED
-            - DRIFT_CHECK
-            - REAPPLY
-        default: MODE_UNSPECIFIED
-        description: |-
-            Mode is what the run does with it.
-
-             - DRIFT_CHECK: Check for drift: a refresh-only plan of every component, never applied.
-             - REAPPLY: Reapply: a full plan of the chosen components, then apply. Its content
-            was approved before, so the environment's rule does not apply; the rule
-            of each agent it touches still does, since it uses their credentials.
     EnvironmentAPIRenameEnvironmentBody:
         type: object
         properties:
@@ -5786,26 +5973,59 @@ definitions:
         description: RenameEnvironmentRequest gives an environment a new name.
         required:
             - new_name
-    FindingCode:
+    EnvironmentComponentHealthStatus:
         type: string
         enum:
-            - CODE_UNSPECIFIED
-            - LOOKUP_USED
-            - NONDETERMINISTIC
-            - NO_CAPABILITIES
-            - SCOPE_GUESSED
-        default: CODE_UNSPECIFIED
+            - STATUS_UNSPECIFIED
+            - HEALTHY
+            - UNHEALTHY
+            - UNKNOWN
+        default: STATUS_UNSPECIFIED
+        description: Status is the component's health.
+    EnvironmentComponentInput:
+        type: object
+        properties:
+            path:
+                $ref: '#/definitions/v1ValuePath'
+                description: The path to the value, key by key.
+            source:
+                $ref: '#/definitions/EnvironmentComponentInputSource'
+            from:
+                type: string
+                description: |-
+                    For an OUTPUT, the output it is filled from, as `component.output`.
+                    Empty for a VALUE.
+        description: Input is one value a component takes.
+    EnvironmentComponentInputSource:
+        type: string
+        enum:
+            - SOURCE_UNSPECIFIED
+            - VALUE
+            - OUTPUT
+        default: SOURCE_UNSPECIFIED
         description: |-
-            Code names something a prepare noticed but did not refuse.
+            Source is where the value comes from.
 
-             - LOOKUP_USED: The chart calls `lookup`, which sees no cluster at prepare and returns
-            nothing.
-             - NONDETERMINISTIC: Two renders of identical inputs differ; the details name each object
-            and field.
-             - NO_CAPABILITIES: No cluster capabilities were reported; resources a chart includes
-            conditionally may be missing.
-             - SCOPE_GUESSED: A kind with no namespace was not known to be namespaced or cluster
-            scoped; it was given the namespace.
+             - VALUE: A literal set in the component's values. Read it with
+            GetEnvironmentComponentValues.
+             - OUTPUT: Filled from another component's output, which `from` names.
+    EnvironmentComponentObserved:
+        type: object
+        properties:
+            infra:
+                $ref: '#/definitions/EnvironmentComponentObservedInfra'
+        description: |-
+            Observed is what a component's last apply left that others depend on,
+            one branch per kind.
+    EnvironmentComponentObservedInfra:
+        type: object
+        properties:
+            engine:
+                $ref: '#/definitions/v1InfraEngineVersion'
+                description: |-
+                    The engine and version the component last applied with. A later
+                    version may not go below it.
+        description: ObservedInfra is what a Terraform component's last apply left.
     FinishJobResponseOutcome:
         type: string
         enum:
@@ -5837,23 +6057,6 @@ definitions:
 
              - ALL: Every repository the account has, including ones created later.
              - SELECTED: The repositories listed in `repositories` and no others.
-    GitSourceSettingsPullRequestComment:
-        type: string
-        enum:
-            - PULL_REQUEST_COMMENT_UNSPECIFIED
-            - SUMMARY
-            - FULL
-            - "OFF"
-        default: PULL_REQUEST_COMMENT_UNSPECIFIED
-        description: |-
-            PullRequestComment is what the App's one comment on a pull request of
-            this repository carries. The check run is posted whatever this says.
-
-             - PULL_REQUEST_COMMENT_UNSPECIFIED: Unset, which means SUMMARY.
-             - SUMMARY: Counts per component, with the resources listed only where a plan
-            failed, destroys or replaces.
-             - FULL: Every resource with its action.
-             - OFF: No comment; the check run only.
     HeartbeatResponseKeys:
         type: string
         enum:
@@ -5897,7 +6100,7 @@ definitions:
                     The new connection's name, the last segment of its resource name.
                     Optional; it defaults to the vendor account's login, lowercased. Lowercase letters,
                     digits and hyphens, starting and ending with a letter or digit, 1 to 63
-                    characters. It may not have the shape of a uid (`int-` and twelve
+                    characters. It may not have the shape of an id (`con-` and twelve
                     characters).
             state:
                 type: string
@@ -5975,19 +6178,24 @@ definitions:
             it, for an issuer Admiral cannot reach (kind, minikube, k3s, on-prem).
     JobAPICancelJobBody:
         type: object
-    PrepareErrorClass:
-        type: string
-        enum:
-            - CLASS_UNSPECIFIED
-            - INPUT
-            - INTERNAL
-        default: CLASS_UNSPECIFIED
-        description: |-
-            Class says whose problem it is, and so whether asking again can help.
-
-             - INPUT: The change set's inputs cannot be rendered: asking again gives the
-            same answer, so fix the change set.
-             - INTERNAL: Admiral failed on its side: asking again can succeed.
+    OrganizationAPIAddOrganizationOwnerBody:
+        type: object
+        properties:
+            user_id:
+                type: string
+                description: The `usr-` id of the member to make an owner.
+        description: AddOrganizationOwnerRequest names a member to make an owner.
+        required:
+            - user_id
+    OrganizationAPIRemoveOrganizationOwnerBody:
+        type: object
+        properties:
+            user_id:
+                type: string
+                description: The `usr-` id of the owner to remove.
+        description: RemoveOrganizationOwnerRequest names an owner to make a member again.
+        required:
+            - user_id
     ProjectAPIRenameProjectBody:
         type: object
         properties:
@@ -6022,9 +6230,9 @@ definitions:
             reason:
                 type: string
                 description: Shown wherever the status warns. Required unless the status is ACTIVE.
-            successor_component_id:
+            successor_id:
                 type: string
-                description: The uid of the component to use instead, for DEPRECATED.
+                description: The id of the component to use instead, for DEPRECATED.
         description: SetComponentStatusRequest names a component, its new status, and why.
         required:
             - status
@@ -6052,6 +6260,39 @@ definitions:
         required:
             - status
             - reason
+    RenderErrorClass:
+        type: string
+        enum:
+            - CLASS_UNSPECIFIED
+            - INPUT
+            - INTERNAL
+        default: CLASS_UNSPECIFIED
+        description: |-
+            Class says whose problem it is, and so whether asking again can help.
+
+             - INPUT: The change set's inputs cannot be rendered: asking again gives the
+            same answer, so fix the change set.
+             - INTERNAL: Admiral failed on its side: asking again can succeed.
+    RenderWarningCode:
+        type: string
+        enum:
+            - CODE_UNSPECIFIED
+            - LOOKUP_USED
+            - NONDETERMINISTIC
+            - NO_CAPABILITIES
+            - SCOPE_GUESSED
+        default: CODE_UNSPECIFIED
+        description: |-
+            Code names what the render noticed.
+
+             - LOOKUP_USED: The chart calls `lookup`, which sees no cluster at render and returns
+            nothing.
+             - NONDETERMINISTIC: Two renders of identical inputs differ; the details name each object
+            and field.
+             - NO_CAPABILITIES: No cluster capabilities were reported; resources a chart includes
+            conditionally may be missing.
+             - SCOPE_GUESSED: A kind with no namespace was not known to be namespaced or cluster
+            scoped; it was given the namespace.
     ResolutionKeep:
         type: string
         enum:
@@ -6083,16 +6324,6 @@ definitions:
             forgets it.
              - TAKE_OVER: A live Kubernetes object without Admiral's labels, which applying the
             approved plan takes over.
-    RevisionCause:
-        type: string
-        enum:
-            - CAUSE_UNSPECIFIED
-            - EDIT
-            - REBASE
-        default: CAUSE_UNSPECIFIED
-        description: |-
-            Cause is why a revision was cut: an edit, or a rebase onto the
-            environment as it now is.
     RunAPIAcceptRunBody:
         type: object
         properties:
@@ -6166,21 +6397,6 @@ definitions:
              - APPLY: Not every object was written, or the engine errored.
              - UNHEALTHY: Every object was written and the component did not become healthy
             before the wait ended, or the person stopped the wait.
-    TrackingAfterMerge:
-        type: string
-        enum:
-            - AFTER_MERGE_UNSPECIFIED
-            - APPLY
-            - WAIT
-        default: AFTER_MERGE_UNSPECIFIED
-        description: |-
-            AfterMerge is what a pull request's approved plan does when the pull
-            request merges and the merge publishes the same bytes: APPLY, the
-            default, applies it with no second step; WAIT leaves it planned for a
-            person. A merge that publishes different bytes re-plans either way,
-            with no approvals.
-
-             - AFTER_MERGE_UNSPECIFIED: APPLY.
     ValueSourceOrigin:
         type: string
         enum:
@@ -6199,40 +6415,6 @@ definitions:
              - BASELINE: The organization's defaults stored with the version.
              - ENVIRONMENT: What the environment already runs with.
              - CHANGE_SET: This change set's edits.
-    apiChangesetV1Finding:
-        type: object
-        properties:
-            component:
-                type: string
-            code:
-                $ref: '#/definitions/FindingCode'
-            message:
-                type: string
-            details:
-                type: array
-                items:
-                    type: string
-                description: For NONDETERMINISTIC, each `Kind/namespace/name field` that differs.
-        description: Finding is something a prepare noticed about one component.
-    apiRegistryV1Finding:
-        type: object
-        properties:
-            severity:
-                $ref: '#/definitions/v1FindingSeverity'
-            source:
-                type: string
-                description: 'What produced it: `provider-constraint`, `checkov`, `trivy`, `image-ref`.'
-            code:
-                type: string
-                description: |-
-                    The producer's own identifier for the rule, when it has one
-                    (e.g. `CKV_AWS_18`).
-            message:
-                type: string
-            path:
-                type: string
-                description: Where in the bundle, when it applies.
-        description: Finding is one thing the checks at publish noticed.
     googleRpcStatus:
         type: object
         properties:
@@ -6249,7 +6431,7 @@ definitions:
     organizationV1Organization:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: '`org-` and twelve base36 characters. Never changes and is never reused.'
                 readOnly: true
@@ -6277,6 +6459,15 @@ definitions:
             status:
                 $ref: '#/definitions/v1OrganizationStatus'
                 description: Lifecycle state.
+                readOnly: true
+            owner_ids:
+                type: array
+                items:
+                    type: string
+                description: |-
+                    The `usr-` ids of the organization's owners. Owners are people, never a
+                    service account, and there is always at least one. Changed with
+                    AddOrganizationOwner and RemoveOrganizationOwner.
                 readOnly: true
             etag:
                 type: string
@@ -6432,7 +6623,7 @@ definitions:
     sourceV1Source:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `src-` and twelve base36 characters. Never changes and is never reused,
@@ -6444,7 +6635,7 @@ definitions:
                     The name, such as `bitnami`. Unique among the organization's sources,
                     set on create and changed only by RenameSource. Lowercase letters, digits
                     and hyphens, starting with a letter and ending with a letter or digit, 1 to
-                    63 characters. It may not have the shape of a uid (`src-` and twelve
+                    63 characters. It may not have the shape of an id (`src-` and twelve
                     characters).
             display_name:
                 type: string
@@ -6456,7 +6647,7 @@ definitions:
                 description: |-
                     The resource name, `sources/{source}`, such as `sources/bitnami`. Built
                     from the source's name, so it changes when the source is renamed; refer
-                    to a source by `uid` to keep a reference stable. Identifies the source on
+                    to a source by `id` to keep a reference stable. Identifies the source on
                     update.
             description:
                 type: string
@@ -6573,10 +6764,16 @@ definitions:
         required:
             - name
             - version
+    v1AddOrganizationOwnerResponse:
+        type: object
+        properties:
+            organization:
+                $ref: '#/definitions/organizationV1Organization'
+        description: AddOrganizationOwnerResponse carries the organization with its owners.
     v1Agent:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `agt-` and twelve base36 characters. Never changes and is never reused,
@@ -6589,7 +6786,7 @@ definitions:
                     set on create and changed only by RenameAgent. Its service account takes
                     the same name. Lowercase letters, digits and hyphens, starting with a
                     letter and ending with a letter or digit, 1 to 63 characters. It may not
-                    have the shape of a uid (`agt-` and twelve characters).
+                    have the shape of an id (`agt-` and twelve characters).
             display_name:
                 type: string
                 description: |-
@@ -6600,10 +6797,11 @@ definitions:
                 description: |-
                     The resource name, `agents/{agent}`, such as `agents/k8s-prod`. Built
                     from the agent's name, so it changes when the agent is renamed; refer to
-                    an agent by `uid` to keep a reference stable. Identifies the agent on
+                    an agent by `id` to keep a reference stable. Identifies the agent on
                     update.
             kind:
                 $ref: '#/definitions/v1AgentKind'
+                description: What the agent deploys. Set on create.
             settings:
                 $ref: '#/definitions/v1AgentSettings'
             approval:
@@ -6625,7 +6823,7 @@ definitions:
                 description: '`sa-`: the service account the agent runs as, made with it.'
                 readOnly: true
             health:
-                $ref: '#/definitions/AgentHealth'
+                $ref: '#/definitions/v1AgentHealth'
                 readOnly: true
             report:
                 $ref: '#/definitions/v1AgentReport'
@@ -6641,6 +6839,10 @@ definitions:
                 $ref: '#/definitions/v1ActorRef'
                 readOnly: true
             created_at:
+                type: string
+                format: date-time
+                readOnly: true
+            updated_at:
                 type: string
                 format: date-time
                 readOnly: true
@@ -6661,8 +6863,13 @@ definitions:
                     run on this assignment. Empty on an assignment being added, which gets
                     one; send it back unchanged when updating the list, or the assignment is
                     treated as new and components placed on the old one are refused.
-            kubernetes:
-                $ref: '#/definitions/v1KubernetesSettings'
+            kind:
+                $ref: '#/definitions/v1AgentKind'
+                description: The agent's kind, copied from the agent so the two cannot disagree.
+                readOnly: true
+            settings:
+                $ref: '#/definitions/v1AssignmentSettings'
+                description: 'How this environment uses the agent: the branch for the agent''s kind.'
         description: |-
             AgentAssignment binds an agent to an environment, with the settings for
             how this environment uses it.
@@ -6689,15 +6896,28 @@ definitions:
     v1AgentGrantOrganization:
         type: object
         description: Organization marks a grant to every environment in the organization.
+    v1AgentHealth:
+        type: string
+        enum:
+            - HEALTH_UNSPECIFIED
+            - NEW
+            - ONLINE
+            - OFFLINE
+        default: HEALTH_UNSPECIFIED
+        description: |4-
+             - NEW: Never reported.
+             - OFFLINE: Has not reported for longer than twice its reporting interval.
     v1AgentKind:
         type: string
         enum:
-            - KIND_UNSPECIFIED
+            - AGENT_KIND_UNSPECIFIED
             - KUBERNETES
             - INFRA
-        default: KIND_UNSPECIFIED
+        default: AGENT_KIND_UNSPECIFIED
         description: |-
-            Kind is what an agent deploys, never where it runs.
+            AgentKind is what an agent deploys, never where it runs. An agent, an
+            environment's assignment of it, and a component's settings name the same
+            kind, and each carries the settings block for it.
 
              - KUBERNETES: Applies Kubernetes manifests and Helm charts where it runs.
              - INFRA: Runs a Terraform-compatible engine: Terraform or OpenTofu.
@@ -6773,7 +6993,7 @@ definitions:
     v1ApiKey:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `key-` and twelve base36 characters. Never changes and is never reused,
@@ -6782,11 +7002,11 @@ definitions:
             name:
                 type: string
                 description: |-
-                    The name, such as `ci-deploy`. Unique among the binding's keys that can
+                    The name, such as `ci-deploy`. Unique among the owner's keys that can
                     still authenticate, set on create and changed only by RenameApiKey.
                     Lowercase letters, digits and hyphens, starting with a letter and ending
-                    with a letter or digit, 1 to 63 characters. It may not have the shape of a
-                    uid (`key-` and twelve characters).
+                    with a letter or digit, 1 to 63 characters. It may not have the shape of an
+                    id (`key-` and twelve characters).
             display_name:
                 type: string
                 description: |-
@@ -6796,9 +7016,15 @@ definitions:
                 type: string
                 description: |-
                     The resource name, such as `users/usr-01j9t5b6c3h1/apiKeys/ci-deploy`.
-                    Its parent says whose key it is. Built from the names of the key and its
-                    parent, so it changes when either is renamed; refer to a key by `uid` to
-                    keep a reference stable. Identifies the key on update.
+                    Its parent says whose key it is. Built from the key's name, so it changes
+                    when the key is renamed; refer to a key by `id` to keep a reference
+                    stable. Identifies the key on update.
+            owner_id:
+                type: string
+                description: |-
+                    The `usr-` id of the user who owns the key, the same user its resource
+                    name's parent names. Access tokens minted from the key act as this user.
+                readOnly: true
             scopes:
                 type: array
                 items:
@@ -6838,6 +7064,10 @@ definitions:
                 $ref: '#/definitions/v1ActorRef'
                 readOnly: true
             created_at:
+                type: string
+                format: date-time
+                readOnly: true
+            updated_at:
                 type: string
                 format: date-time
                 readOnly: true
@@ -6926,11 +7156,6 @@ definitions:
                 type: string
             reason:
                 type: string
-            carried_from_run_id:
-                type: string
-                description: |-
-                    The uid of the run it was given on, when it was carried from an earlier
-                    run.
             approved_by:
                 $ref: '#/definitions/v1ActorRef'
             approved_at:
@@ -6966,6 +7191,16 @@ definitions:
         properties:
             approval:
                 $ref: '#/definitions/v1Approval'
+    v1AssignmentSettings:
+        type: object
+        properties:
+            kubernetes:
+                $ref: '#/definitions/v1KubernetesAssignmentSettings'
+            infra:
+                $ref: '#/definitions/v1InfraAssignmentSettings'
+        description: |-
+            AssignmentSettings is how an environment uses an agent, one branch per
+            kind. The branch set must match the agent's kind.
     v1Attempt:
         type: object
         properties:
@@ -7022,12 +7257,14 @@ definitions:
     v1ChangeSet:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `cs-` and twelve base36 characters, the last segment of `resource_name`. Never
                     changes and is never reused.
                 readOnly: true
+            title:
+                type: string
             resource_name:
                 type: string
                 description: |-
@@ -7036,29 +7273,30 @@ definitions:
                     Identifies the change set on update.
             description:
                 type: string
-            project_id:
-                type: string
-                description: The uid of the project the change set's environment is in.
-                readOnly: true
             environment_id:
                 type: string
                 description: |-
-                    The uid of the environment the change set proposes against. It never
+                    The id of the environment the change set proposes against. It never
                     changes.
                 readOnly: true
-            title:
-                type: string
-            reverts_change_set_id:
+            original_id:
                 type: string
                 description: |-
-                    Set on a change set made by RevertChangeSet: the change set it reverts.
-                    It may apply while that change set's partial apply holds the environment.
+                    Set only on a change set made by RevertChangeSet: the change set it
+                    undoes. It may apply while that change set's partial apply holds the
+                    environment.
                 readOnly: true
-            reverted_by_change_set_id:
+            revert_id:
                 type: string
                 description: |-
-                    Set when another change set reverted this one: the change set that did.
-                    Empty for a revert in place.
+                    Set on a change set another change set reverted: the change set that
+                    undid it. Empty for a revert in place.
+                readOnly: true
+            latest_revision_id:
+                type: string
+                description: |-
+                    The `rev-` id of the change set's latest revision, the one a run plans;
+                    empty before its first edit.
                 readOnly: true
             latest_run_id:
                 type: string
@@ -7072,13 +7310,9 @@ definitions:
             behind:
                 type: boolean
                 description: |-
-                    The environment moved since the head revision's base. It cannot apply
-                    until RebaseChangeSet brings it up to date.
-                readOnly: true
-            head_revision:
-                type: integer
-                format: int32
-                description: 0 until the first edit.
+                    The environment moved past the latest revision's
+                    `environment_generation`. It cannot apply until RebaseChangeSet brings it
+                    up to date.
                 readOnly: true
             etag:
                 type: string
@@ -7114,7 +7348,7 @@ definitions:
              - APPLIED: It took effect: every component in it landed.
              - CLOSED: It ended without taking effect: discarded before it applied.
              - REVERTED: Every component it touched is back to its content from before it, by a
-            revert in place or by the change set in `reverted_by_change_set_id`.
+            revert in place or by the change set in `revert_id`.
     v1CheckJobPlanResponse:
         type: object
         properties:
@@ -7157,7 +7391,7 @@ definitions:
     v1Component:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `cmp-` and twelve base36 characters. Never changes and is never reused,
@@ -7225,10 +7459,10 @@ definitions:
                 type: string
                 format: date-time
                 readOnly: true
-            successor_component_id:
+            successor_id:
                 type: string
                 description: |-
-                    The uid of the component to use instead, `cmp-`; set only while
+                    The id of the component to use instead, `cmp-`; set only while
                     DEPRECATED.
                 readOnly: true
             etag:
@@ -7396,10 +7630,16 @@ definitions:
                     assignment left after the agent's grants and allowed components rule
                     the others out; required on a tie.
                     A placement nothing covers is refused, naming an agent that would.
+            kind:
+                $ref: '#/definitions/v1AgentKind'
+                description: |-
+                    The kind of agent that deploys the component, set by its registry
+                    component. The settings block must be the one for this kind.
+                readOnly: true
             kubernetes:
                 $ref: '#/definitions/v1KubernetesComponentSettings'
-            terraform:
-                $ref: '#/definitions/v1TerraformComponentSettings'
+            infra:
+                $ref: '#/definitions/v1InfraComponentSettings'
         description: |-
             ComponentSettings is how Admiral deploys one component in an environment,
             as opposed to its values, which are what the component receives. Only the
@@ -7424,11 +7664,8 @@ definitions:
                 type: string
             kind:
                 $ref: '#/definitions/v1ConflictKind'
-            path_segments:
-                type: array
-                items:
-                    type: object
-                    $ref: '#/definitions/v1PathSegment'
+            path:
+                $ref: '#/definitions/v1ValuePath'
                 description: The change set's path, for VALUE.
             change_set_value_json:
                 type: string
@@ -7455,11 +7692,13 @@ definitions:
             - VALUE
             - VERSION
             - REMOVED
+            - SETTINGS
         default: KIND_UNSPECIFIED
         description: |4-
-             - VALUE: Both set a value at `path_segments`, or one path contains the other.
+             - VALUE: Both set a value at `path`, or one path contains the other.
              - VERSION: Both moved the component's version.
              - REMOVED: The environment no longer has the component.
+             - SETTINGS: Both changed the component's settings or the components it depends on.
     v1ConnectIntegrationResponse:
         type: object
         properties:
@@ -7469,10 +7708,10 @@ definitions:
     v1Connection:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
-                    `int-` and twelve base36 characters. Never changes and is never reused,
+                    `con-` and twelve base36 characters. Never changes and is never reused,
                     so it is what a reference to the connection holds.
                 readOnly: true
             name:
@@ -7483,7 +7722,7 @@ definitions:
                     RenameConnection. It defaults to the vendor account's login, lowercased,
                     so it may start with a digit. Lowercase letters, digits and hyphens,
                     starting and ending with a letter or digit, 1 to 63 characters. It may
-                    not have the shape of a uid (`int-` and twelve characters).
+                    not have the shape of an id (`con-` and twelve characters).
             resource_name:
                 type: string
                 description: |-
@@ -7491,7 +7730,7 @@ definitions:
                     `integrations/{integration}/connections/{connection}`, such as
                     `integrations/github/connections/acme`. Built from the names of the
                     connection and its integration, so it changes when the connection is
-                    renamed; refer to it by `uid` to keep a reference stable.
+                    renamed; refer to it by `id` to keep a reference stable.
             settings:
                 $ref: '#/definitions/v1ConnectionSettings'
                 description: The block for the integration. Exactly one variant is populated.
@@ -7673,7 +7912,7 @@ definitions:
                 type: string
                 description: |-
                     The raw secret, shown exactly once and never again. It reads
-                    `admp_<uid suffix>_<secret>`: the key `key-8r3t6w1y4n9z` has a secret
+                    `admp_<id suffix>_<secret>`: the key `key-8r3t6w1y4n9z` has a secret
                     starting `admp_8r3t6w1y4n9z_`, so a secret found anywhere names its key.
         description: CreateApiKeyResponse contains the newly created API key.
     v1CreateChangeSetResponse:
@@ -7746,7 +7985,7 @@ definitions:
     v1Credential:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `cred-` and twelve base36 characters. Never changes and is never
@@ -7759,7 +7998,7 @@ definitions:
                     credentials, set on create and changed only by RenameCredential.
                     Lowercase letters, digits and hyphens, starting with a letter and ending
                     with a letter or digit, 1 to 63 characters. It may not have the shape of a
-                    uid (`cred-` and twelve characters).
+                    id (`cred-` and twelve characters).
             display_name:
                 type: string
                 description: |-
@@ -7770,7 +8009,7 @@ definitions:
                 description: |-
                     The resource name, `credentials/{credential}`, such as
                     `credentials/ghcr-read`. Built from the credential's name, so it changes
-                    when the credential is renamed; refer to a credential by `uid` to keep a
+                    when the credential is renamed; refer to a credential by `id` to keep a
                     reference stable. Identifies the credential on update.
             description:
                 type: string
@@ -7905,51 +8144,14 @@ definitions:
         description: |-
             Dependency is one remote module or chart Admiral resolved and copied into
             the bundle.
-    v1Desired:
-        type: object
-        properties:
-            mode:
-                $ref: '#/definitions/DesiredMode'
-            components:
-                type: array
-                items:
-                    type: string
-                description: |-
-                    For a reapply, the components to reapply. A drift check covers every
-                    component and ignores this.
-            generation:
-                type: string
-                format: int64
-                description: The environment's generation when the run started.
-                readOnly: true
-            desired_components:
-                type: array
-                items:
-                    type: object
-                    $ref: '#/definitions/v1DesiredComponent'
-                description: |-
-                    Each component and the revision that last applied it, frozen when the
-                    run started.
-                readOnly: true
-        description: |-
-            Desired is a run of what the environment desires: each component as the
-            revision that last applied it left it.
-    v1DesiredComponent:
-        type: object
-        properties:
-            component:
-                type: string
-            revision_id:
-                type: string
-                description: The change set revision that last applied it.
-        description: DesiredComponent is one component as a desired run found it.
     v1DiffChangeSetResponse:
         type: object
         properties:
-            revision:
-                type: integer
-                format: int32
-                description: The head revision diffed; 0 when there is none.
+            revision_id:
+                type: string
+                description: |-
+                    The `rev-` id of the latest revision, the one diffed; empty when there is
+                    none.
             components:
                 type: array
                 items:
@@ -8122,7 +8324,7 @@ definitions:
     v1Environment:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `env-` and twelve base36 characters. Never changes and is never reused,
@@ -8135,7 +8337,7 @@ definitions:
                     projects may each have a `prod`. Set on create and changed only by
                     RenameEnvironment. Lowercase letters, digits and hyphens, starting with
                     a letter and ending with a letter or digit, 1 to 63 characters. It may
-                    not have the shape of a uid (`env-` and twelve characters).
+                    not have the shape of an id (`env-` and twelve characters).
             display_name:
                 type: string
                 description: |-
@@ -8147,7 +8349,7 @@ definitions:
                     The resource name, `projects/{project}/environments/{environment}`, such
                     as `projects/payments-api/environments/dev`. Built from the names of the
                     environment and its project, so it changes when either is renamed; refer
-                    to an environment by `uid` to keep a reference stable. Identifies the
+                    to an environment by `id` to keep a reference stable. Identifies the
                     environment on update.
             description:
                 type: string
@@ -8157,7 +8359,7 @@ definitions:
                     "Shared staging for QA validation before prod promotion").
             project_id:
                 type: string
-                description: The project's uid, which survives a rename of the project.
+                description: The project's id, which survives a rename of the project.
                 readOnly: true
             labels:
                 type: object
@@ -8181,28 +8383,6 @@ definitions:
             approval:
                 $ref: '#/definitions/v1ApprovalRule'
                 description: What an apply here needs before it runs. Unset needs nothing.
-            infra_backend:
-                $ref: '#/definitions/v1InfraBackend'
-                description: |-
-                    Where its Terraform components' state lives. Admiral writes it into every
-                    run at a location it derives per component, and a component may replace
-                    it. Absent means hosted state. Fixed once a Terraform component in the
-                    environment has applied.
-            infra_engine:
-                $ref: '#/definitions/v1InfraEngineVersion'
-                description: |-
-                    The engine and exact version its Terraform components run. A component
-                    whose `required_version` is exact runs this engine at that version
-                    instead, and does not block a change here. Setting it is refused when a
-                    component's range refuses it, when it is below a version a component last
-                    applied with, or when a placed agent cannot run it; the refusal names
-                    every such component. Each component moves to it at its next plan.
-            tracking:
-                $ref: '#/definitions/v1Tracking'
-                description: |-
-                    How the environment takes newly published versions of the components it
-                    runs. Unset, the environment is pinned: a publish changes nothing here,
-                    and it moves only by a change set someone writes.
             generation:
                 type: string
                 format: int64
@@ -8269,7 +8449,7 @@ definitions:
                     environment by `environment_id` to keep a reference stable.
             environment_id:
                 type: string
-                description: The uid of the environment it is live in.
+                description: The id of the environment it is live in.
                 readOnly: true
             kind:
                 $ref: '#/definitions/v1ComponentKind'
@@ -8288,38 +8468,47 @@ definitions:
                 description: |-
                     Its outputs from the last successful apply. A sensitive output's value
                     is null.
-            applied_engine:
-                $ref: '#/definitions/v1InfraEngineVersion'
+            settings:
+                $ref: '#/definitions/v1ComponentSettings'
                 description: |-
-                    The Terraform engine version it last applied with. The environment's
-                    engine version may not go below it.
-            newest_matching:
-                $ref: '#/definitions/v1VersionRef'
-                description: |-
-                    The newest published version the environment's tracking matches, when
-                    it is not the one running. Absent when the environment is pinned or
-                    runs the newest match: how far behind the component is.
-            unhealthy_reason:
-                type: string
-                description: |-
-                    Set when the apply that last changed it wrote every object and the
-                    component did not become healthy: the pod reasons and last log lines the
-                    agent reported. Nothing watches it afterwards, so a component that
-                    recovered on its own keeps this until its next apply.
+                    What it is set to run with: the assignment it runs on, its kind, and
+                    the settings it overrides.
                 readOnly: true
-            value_paths:
+            inputs:
                 type: array
                 items:
                     type: object
-                    $ref: '#/definitions/v1ValuePath'
+                    $ref: '#/definitions/EnvironmentComponentInput'
                 description: |-
-                    The paths of the values the environment sets on it, one per leaf. A list
-                    counts as one value. The values themselves come from
-                    GetEnvironmentComponentValues.
+                    The values it takes, one per leaf, each with where it comes from. A list
+                    counts as one value.
+                readOnly: true
+            observed:
+                $ref: '#/definitions/EnvironmentComponentObserved'
+                description: What its last apply left that others depend on.
+                readOnly: true
+            health:
+                $ref: '#/definitions/v1EnvironmentComponentHealth'
+                description: Whether it is healthy.
                 readOnly: true
         description: |-
             EnvironmentComponent is one component live in an environment: the version
             it runs and the apply that last changed it.
+    v1EnvironmentComponentHealth:
+        type: object
+        properties:
+            status:
+                $ref: '#/definitions/EnvironmentComponentHealthStatus'
+            status_reason:
+                type: string
+                description: Why it is not healthy, when it is not.
+            observed_at:
+                type: string
+                format: date-time
+                description: When the apply whose health check this is finished.
+        description: |-
+            Health is whether a component is healthy. Today it is filled from its
+            last apply's health check.
     v1EnvironmentComponentOutput:
         type: object
         properties:
@@ -8330,6 +8519,25 @@ definitions:
             sensitive:
                 type: boolean
         description: EnvironmentComponentOutput is one output of a live component.
+    v1Finding:
+        type: object
+        properties:
+            severity:
+                $ref: '#/definitions/v1FindingSeverity'
+            source:
+                type: string
+                description: 'What produced it: `provider-constraint`, `checkov`, `trivy`, `image-ref`.'
+            code:
+                type: string
+                description: |-
+                    The producer's own identifier for the rule, when it has one
+                    (e.g. `CKV_AWS_18`).
+            message:
+                type: string
+            path:
+                type: string
+                description: Where in the bundle, when it applies.
+        description: Finding is one thing the checks at publish noticed.
     v1FindingSeverity:
         type: string
         enum:
@@ -8373,7 +8581,7 @@ definitions:
         properties:
             change_set:
                 $ref: '#/definitions/v1ChangeSet'
-            head:
+            latest_revision:
                 $ref: '#/definitions/v1Revision'
                 description: Absent before the first edit.
             conflicts:
@@ -8400,9 +8608,12 @@ definitions:
                 description: The values the change set started from; empty for a component it adds.
             result_digest:
                 type: string
-            head_revision:
+            latest_revision_number:
                 type: integer
                 format: int32
+                description: |-
+                    The latest revision's number. Send it back as `if_revision` on an edit,
+                    so the edit is refused if the change set moved on since.
             sources:
                 type: array
                 items:
@@ -8462,24 +8673,6 @@ definitions:
         properties:
             issuer:
                 $ref: '#/definitions/v1Issuer'
-    v1GetJobArtifactResponse:
-        type: object
-        properties:
-            artifact_digest:
-                type: string
-            artifact:
-                type: string
-                format: byte
-            previous_inventories:
-                type: array
-                items:
-                    type: object
-                    $ref: '#/definitions/v1ComponentInventory'
-                description: |-
-                    What the environment's last apply of each component left. A Kubernetes
-                    PLAN finds destroys in it, and a Kubernetes APPLY prunes from it. A
-                    Terraform job ignores it: the component's state is its inventory, and a
-                    removed resource is a destroy in the engine's own plan.
     v1GetJobLogResponse:
         type: object
         properties:
@@ -8496,44 +8689,16 @@ definitions:
             truncated:
                 type: boolean
                 description: The log reached its cap and the server dropped part of the middle.
-    v1GetJobPlanFileResponse:
-        type: object
-        properties:
-            chunk:
-                type: string
-                format: byte
-                description: At most 4 MiB.
-            next_offset:
-                type: string
-                format: int64
-            last:
-                type: boolean
-                description: Set on the final chunk.
-            plan_file_digest:
-                type: string
-                description: '`sha256:<hex>` of the whole file, on every chunk.'
     v1GetJobResponse:
         type: object
         properties:
             job:
                 $ref: '#/definitions/v1Job'
-    v1GetMeResponse:
-        type: object
-        properties:
-            user:
-                $ref: '#/definitions/v1User'
-                description: The user profile.
-        description: GetMeResponse contains the authenticated user's profile.
     v1GetOrganizationResponse:
         type: object
         properties:
             organization:
                 $ref: '#/definitions/organizationV1Organization'
-    v1GetPrepareResponse:
-        type: object
-        properties:
-            prepare:
-                $ref: '#/definitions/v1Prepare'
     v1GetProjectResponse:
         type: object
         properties:
@@ -8541,6 +8706,11 @@ definitions:
                 $ref: '#/definitions/v1Project'
                 description: The retrieved project.
         description: GetProjectResponse contains the project record.
+    v1GetRenderResponse:
+        type: object
+        properties:
+            render:
+                $ref: '#/definitions/v1Render'
     v1GetRevisionResponse:
         type: object
         properties:
@@ -8697,16 +8867,10 @@ definitions:
                     a semver tag and immutable; the full git tag stays in the version's
                     provenance `ref`. Empty means every tag of the repository is a version
                     of every artifact in it.
-            pull_request_comment:
-                $ref: '#/definitions/GitSourceSettingsPullRequestComment'
-                description: |-
-                    What the comment on a pull request carries; unset is SUMMARY. Read on
-                    a push source only.
         description: |-
             GitSourceSettings is what a git source adds: which branches and tags a
-            push source publishes on, how a tag names an artifact's version, and what
-            the App comments on a pull request. A push source names at least one
-            branch or tag.
+            push source publishes on, and how a tag names an artifact's version. A
+            push source names at least one branch or tag.
     v1GrantAgentUseResponse:
         type: object
     v1HeartbeatRequest:
@@ -8806,7 +8970,7 @@ definitions:
                 description: |-
                     The component to create or bump, `components/{component}`. Required on
                     every import. The last segment may not start with `cmp-`, which marks a
-                    uid.
+                    id.
             source_id:
                 type: string
                 description: |-
@@ -8887,10 +9051,33 @@ definitions:
                     type: object
                     $ref: '#/definitions/v1EngineSupport'
                 description: |-
-                    The engines this agent may run. Setting an environment's engine version
+                    The engines this agent may run. Setting an assignment's engine version
                     outside them, or placing a component pinned outside them, is refused,
                     naming an agent that runs it, so no job waits on it.
         description: InfraAgentSettings is what an infra agent will run.
+    v1InfraAssignmentSettings:
+        type: object
+        properties:
+            backend:
+                $ref: '#/definitions/v1InfraBackend'
+                description: |-
+                    Where the components' state lives. Admiral writes it into every run at a
+                    location it derives per component, and a component may replace it.
+                    Absent means hosted state. Fixed once a component on this assignment has
+                    applied.
+            engine:
+                $ref: '#/definitions/v1InfraEngineVersion'
+                description: |-
+                    The engine and exact version the components run. A component whose
+                    version requires an exact engine version, in
+                    `requirements.infra.required_version`, runs this engine at that version
+                    instead, and does not block a change here. Setting it is refused when a
+                    component's range refuses it, when it is below the version a component
+                    last applied with, or when the agent cannot run it; the refusal names
+                    every such component. Each component moves to it at its next plan.
+        description: |-
+            InfraAssignmentSettings is this environment's defaults for the
+            Terraform components it runs on an infra agent.
     v1InfraBackend:
         type: object
         properties:
@@ -8910,6 +9097,24 @@ definitions:
             InfraBackend is a Terraform state backend Admiral writes into every run, in
             place of any backend block the code declares. It never holds credentials:
             the agent's identity reaches the bucket.
+    v1InfraComponentSettings:
+        type: object
+        properties:
+            backend:
+                $ref: '#/definitions/v1InfraBackend'
+                description: |-
+                    Replaces the environment's backend for this component, location included:
+                    for adopting state that already exists somewhere else. Empty uses the
+                    environment's, at a location Admiral derives. Fixed at the component's
+                    first apply.
+            engine:
+                $ref: '#/definitions/v1InfraEngineVersion'
+                description: |-
+                    Overrides the environment's engine kind and version for this component,
+                    provided the agent can run it. Empty uses the environment's.
+        description: |-
+            InfraComponentSettings is how an infra component runs: where its state
+            lives and which engine applies it.
     v1InfraEngineVersion:
         type: object
         properties:
@@ -8930,6 +9135,28 @@ definitions:
         description: |-
             InfraReport is what an infra agent can deploy: every engine version it
             found installed or has fetched.
+    v1InfraRequirements:
+        type: object
+        properties:
+            required_version:
+                type: string
+                description: |-
+                    The `required_version` constraint of a Terraform bundle's root, read at
+                    publish; empty when it states none. A range must accept the environment's
+                    version. An exact constraint (`= 1.10.6`) pins the component: it runs the
+                    environment's engine at that version, whatever version the environment
+                    sets, and never blocks the environment's version from moving.
+            providers:
+                type: array
+                items:
+                    type: string
+                description: |-
+                    The Terraform providers the bundle's root and vendored modules require,
+                    as `namespace/type` addresses without a registry host, read offline at
+                    publish.
+        description: |-
+            InfraRequirements is what a Terraform bundle needs from the engine that
+            runs it.
     v1InstallIntegrationResponse:
         type: object
         properties:
@@ -8965,7 +9192,7 @@ definitions:
     v1Invitation:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: '`inv-` and twelve base36 characters. Never changes and is never reused.'
                 readOnly: true
@@ -8975,9 +9202,6 @@ definitions:
             email:
                 type: string
                 description: Where the mail goes, and the address the user will be created with.
-            role:
-                $ref: '#/definitions/v1UserRole'
-                description: The role the person holds once they join. ADMIN or MEMBER.
             status:
                 $ref: '#/definitions/v1InvitationStatus'
                 readOnly: true
@@ -9001,7 +9225,7 @@ definitions:
                 format: date-time
                 description: When it was withdrawn or retired. Only on REVOKED.
                 readOnly: true
-            invited_by:
+            created_by:
                 $ref: '#/definitions/v1ActorRef'
                 description: |-
                     The member who issued it. Absent when it was issued by an operator from
@@ -9035,7 +9259,7 @@ definitions:
     v1Issuer:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `iss-` and twelve base36 characters. Never changes and is never reused,
@@ -9048,7 +9272,7 @@ definitions:
                     issuers, set on create and changed only by RenameIssuer. One made at
                     enrollment takes the name of the agent that enrolled it. Lowercase letters,
                     digits and hyphens, starting with a letter and ending with a letter or
-                    digit, 1 to 63 characters. It may not have the shape of a uid (`iss-` and
+                    digit, 1 to 63 characters. It may not have the shape of an id (`iss-` and
                     twelve characters).
             display_name:
                 type: string
@@ -9060,7 +9284,7 @@ definitions:
                 description: |-
                     The resource name, `issuers/{issuer}`, such as `issuers/github-actions`.
                     Built from the issuer's name, so it changes when the issuer is renamed;
-                    refer to it by `uid` to keep a reference stable.
+                    refer to it by `id` to keep a reference stable.
             iss:
                 type: string
                 description: |-
@@ -9104,6 +9328,10 @@ definitions:
                 type: string
                 format: date-time
                 readOnly: true
+            updated_at:
+                type: string
+                format: date-time
+                readOnly: true
         description: |-
             Issuer is a set of keys Admiral accepts tokens from. A token must carry
             this `iss`, be issued for Admiral as its audience, and verify against the
@@ -9134,7 +9362,7 @@ definitions:
     v1Job:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: '`job-` and twelve base36 characters. Never changes and is never reused.'
                 readOnly: true
@@ -9144,7 +9372,7 @@ definitions:
                     The job's resource name: under its run for a plan or apply,
                     `projects/{project}/environments/{environment}/runs/{run}/jobs/{job}`,
                     and under its agent for a probe, `agents/{agent}/jobs/{job}`. The job
-                    segment is its `uid`.
+                    segment is its `id`.
             environment_id:
                 type: string
                 description: The environment the job deploys to.
@@ -9285,6 +9513,29 @@ definitions:
         description: |-
             KubernetesAgentSettings limits where a Kubernetes agent may deploy,
             whatever its RBAC allows. The plan refuses what falls outside them.
+    v1KubernetesAssignmentSettings:
+        type: object
+        properties:
+            default_namespace:
+                type: string
+                description: |-
+                    The namespace a component renders into unless it names its own. Set to
+                    `<project>-<environment>` when the environment is created if left
+                    empty; at most 63 characters.
+            create_namespaces:
+                type: boolean
+                description: |-
+                    Whether a missing namespace is created at apply. The agent's own
+                    setting and its RBAC can still refuse. Defaults to true on create.
+            prune:
+                type: boolean
+                description: |-
+                    Whether an apply deletes objects a component no longer renders, and the
+                    objects of a component it removes. Off, they are orphaned: left in the
+                    cluster and no longer managed. An object annotated
+                    `admiral.io/prune: "false"` is orphaned either way. Defaults to true on
+                    create.
+        description: KubernetesAssignmentSettings is how an environment uses a Kubernetes agent.
     v1KubernetesCapabilities:
         type: object
         properties:
@@ -9348,6 +9599,18 @@ definitions:
             capabilities:
                 $ref: '#/definitions/v1KubernetesCapabilities'
         description: KubernetesReport is what a Kubernetes agent can deploy against.
+    v1KubernetesRequirements:
+        type: object
+        properties:
+            kube_version:
+                type: string
+                description: |-
+                    A Helm chart's `kubeVersion` from Chart.yaml, such as `>=1.27`, read at
+                    publish. Empty for manifests, or a chart that states none. Admiral checks
+                    it against the Kubernetes version the agent reports when it renders.
+        description: |-
+            KubernetesRequirements is what a Helm chart or manifests need from the
+            Kubernetes they run on.
     v1KubernetesResourceRef:
         type: object
         properties:
@@ -9368,29 +9631,6 @@ definitions:
                 type: string
                 description: 'The kube-system namespace UID: an accident detector, not a proof.'
         description: KubernetesRuntime is the cluster the agent's pod runs in.
-    v1KubernetesSettings:
-        type: object
-        properties:
-            default_namespace:
-                type: string
-                description: |-
-                    The namespace a component renders into unless it names its own. Set to
-                    `<project>-<environment>` when the environment is created if left
-                    empty; at most 63 characters.
-            create_namespaces:
-                type: boolean
-                description: |-
-                    Whether a missing namespace is created at apply. The agent's own
-                    setting and its RBAC can still refuse. Defaults to true on create.
-            prune:
-                type: boolean
-                description: |-
-                    Whether an apply deletes objects a component no longer renders, and the
-                    objects of a component it removes. Off, they are orphaned: left in the
-                    cluster and no longer managed. An object annotated
-                    `admiral.io/prune: "false"` is orphaned either way. Defaults to true on
-                    create.
-        description: KubernetesSettings is how an environment uses a Kubernetes agent.
     v1LastApply:
         type: object
         properties:
@@ -9747,13 +9987,8 @@ definitions:
     v1PathDiff:
         type: object
         properties:
-            path_segments:
-                type: array
-                items:
-                    type: object
-                    $ref: '#/definitions/v1PathSegment'
-            display_path:
-                type: string
+            path:
+                $ref: '#/definitions/v1ValuePath'
             before_present:
                 type: boolean
             before_json:
@@ -9773,8 +10008,8 @@ definitions:
         type: object
         properties:
             path:
-                type: string
-                description: The path in the component's values, `a.b[0].c`.
+                $ref: '#/definitions/v1ValuePath'
+                description: The path in the component's values, key by key.
             component:
                 type: string
                 description: The component whose apply makes it known.
@@ -9880,76 +10115,12 @@ definitions:
         description: |-
             PlanResult is a PLAN job's typed outcome. Its digest is the plan's
             identity: two plans with the same changes have the same digest.
-    v1Prepare:
-        type: object
-        properties:
-            resource_name:
-                type: string
-                description: The revision's resource name followed by `/prepare`.
-            revision:
-                type: integer
-                format: int32
-                description: 'The revision prepared: its number and its `rev-` uid.'
-            revision_id:
-                type: string
-            status:
-                $ref: '#/definitions/v1PrepareStatus'
-            artifact_digest:
-                type: string
-                description: '`sha256:<hex>` of the artifact; set once PREPARED.'
-            findings:
-                type: array
-                items:
-                    type: object
-                    $ref: '#/definitions/apiChangesetV1Finding'
-            error:
-                $ref: '#/definitions/v1PrepareError'
-                description: Set when FAILED.
-            requested_by:
-                $ref: '#/definitions/v1ActorRef'
-            requested_at:
-                type: string
-                format: date-time
-            finished_at:
-                type: string
-                format: date-time
-            attempts:
-                type: integer
-                format: int32
-        description: |-
-            Prepare is a revision's render into its artifact. A revision has at most
-            one.
-    v1PrepareError:
-        type: object
-        properties:
-            class:
-                $ref: '#/definitions/PrepareErrorClass'
-            component:
-                type: string
-                description: Empty when the failure is not one component's.
-            message:
-                type: string
-        description: PrepareError is why a prepare failed.
-    v1PrepareStatus:
-        type: string
-        enum:
-            - STATUS_UNSPECIFIED
-            - QUEUED
-            - RUNNING
-            - PREPARED
-            - FAILED
-            - SUPERSEDED
-        default: STATUS_UNSPECIFIED
-        description: |-
-            Status is where a revision's prepare stands.
-
-             - SUPERSEDED: A run of a newer revision started before this one was taken up.
     v1PresentedCredential:
         type: object
         properties:
             credential_id:
                 type: string
-                description: The uid of the credential presented, `cred-`.
+                description: The id of the credential presented, `cred-`.
             name:
                 type: string
                 description: The credential's name when it was presented, such as `ghcr-read`.
@@ -9975,7 +10146,7 @@ definitions:
     v1Project:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `prj-` and twelve base36 characters. Never changes and is never reused,
@@ -9987,7 +10158,7 @@ definitions:
                     The name, such as `payments-api`. Unique among the organization's
                     projects, set on create and changed only by RenameProject. Lowercase
                     letters, digits and hyphens, starting with a letter and ending with a
-                    letter or digit, 1 to 63 characters. It may not have the shape of a uid
+                    letter or digit, 1 to 63 characters. It may not have the shape of an id
                     (`prj-` and twelve characters).
             display_name:
                 type: string
@@ -9999,7 +10170,7 @@ definitions:
                 description: |-
                     The resource name, `projects/{project}`, such as `projects/payments-api`.
                     Built from the project's name, so it changes when the project is
-                    renamed; refer to a project by `uid` to keep a reference stable.
+                    renamed; refer to a project by `id` to keep a reference stable.
                     Identifies the project on update.
             description:
                 type: string
@@ -10130,7 +10301,7 @@ definitions:
                     `components/cloud-sql`. Created on first use. The last segment is
                     lowercase letters, digits and hyphens, starting with a letter and ending
                     with a letter or digit, 1 to 63 characters, and may not start with
-                    `cmp-`, which marks a uid.
+                    `cmp-`, which marks an id.
             kind:
                 $ref: '#/definitions/v1ComponentKind'
                 description: |-
@@ -10184,6 +10355,40 @@ definitions:
             PublishedOrigin is a component published by hand: the CLI uploading a
             directory, from CI or a laptop. ImportComponent is refused on it with
             FAILED_PRECONDITION. SetComponentOrigin moves it.
+    v1ReadJobArtifactResponse:
+        type: object
+        properties:
+            artifact_digest:
+                type: string
+            artifact:
+                type: string
+                format: byte
+            previous_inventories:
+                type: array
+                items:
+                    type: object
+                    $ref: '#/definitions/v1ComponentInventory'
+                description: |-
+                    What the environment's last apply of each component left. A Kubernetes
+                    PLAN finds destroys in it, and a Kubernetes APPLY prunes from it. A
+                    Terraform job ignores it: the component's state is its inventory, and a
+                    removed resource is a destroy in the engine's own plan.
+    v1ReadJobPlanFileResponse:
+        type: object
+        properties:
+            chunk:
+                type: string
+                format: byte
+                description: At most 4 MiB.
+            next_offset:
+                type: string
+                format: int64
+            last:
+                type: boolean
+                description: Set on the final chunk.
+            plan_file_digest:
+                type: string
+                description: '`sha256:<hex>` of the whole file, on every chunk.'
     v1RebaseChangeSetResponse:
         type: object
         properties:
@@ -10202,14 +10407,14 @@ definitions:
                 type: string
                 description: |-
                     The registry component's resource name, `components/{component}`, such as
-                    `components/cloud-sql`. The component may be named by its uid.
+                    `components/cloud-sql`. The component may be named by its id.
             reference:
                 type: string
                 description: A tag or a `sha256:` digest.
         description: |-
             RegistryRef is a registry component and a tag or digest in it. A tag is
-            resolved when the edit is made; the change set keeps the digest and the
-            reference as given (VersionRef).
+            resolved when the edit is made; the change set keeps the digest and what
+            was requested (VersionRef).
         required:
             - resource_name
             - reference
@@ -10224,6 +10429,12 @@ definitions:
             the code it was last applied from.
         required:
             - component
+    v1RemoveOrganizationOwnerResponse:
+        type: object
+        properties:
+            organization:
+                $ref: '#/definitions/organizationV1Organization'
+        description: RemoveOrganizationOwnerResponse carries the organization with its owners.
     v1RenameAgentResponse:
         type: object
         properties:
@@ -10285,6 +10496,81 @@ definitions:
                 $ref: '#/definitions/sourceV1Source'
                 description: The source under its new name.
         description: RenameSourceResponse contains the renamed source.
+    v1Render:
+        type: object
+        properties:
+            resource_name:
+                type: string
+                description: The revision's resource name followed by `/render`.
+            revision_id:
+                type: string
+                description: The `rev-` id of the revision rendered.
+            status:
+                $ref: '#/definitions/v1RenderStatus'
+            artifact_digest:
+                type: string
+                description: '`sha256:<hex>` of the artifact; set once RENDERED.'
+            warnings:
+                type: array
+                items:
+                    type: object
+                    $ref: '#/definitions/v1RenderWarning'
+            error:
+                $ref: '#/definitions/v1RenderError'
+                description: Set when FAILED.
+            requested_by:
+                $ref: '#/definitions/v1ActorRef'
+            requested_at:
+                type: string
+                format: date-time
+            finished_at:
+                type: string
+                format: date-time
+        description: |-
+            Render is a revision rendered into its artifact. A revision has at most
+            one.
+    v1RenderError:
+        type: object
+        properties:
+            class:
+                $ref: '#/definitions/RenderErrorClass'
+            component:
+                type: string
+                description: Empty when the failure is not one component's.
+            message:
+                type: string
+        description: RenderError is why a render failed.
+    v1RenderStatus:
+        type: string
+        enum:
+            - STATUS_UNSPECIFIED
+            - QUEUED
+            - RUNNING
+            - RENDERED
+            - FAILED
+            - SUPERSEDED
+        default: STATUS_UNSPECIFIED
+        description: |-
+            Status is where a revision's render stands.
+
+             - SUPERSEDED: A run of a newer revision started before this one was taken up.
+    v1RenderWarning:
+        type: object
+        properties:
+            component:
+                type: string
+            code:
+                $ref: '#/definitions/RenderWarningCode'
+            message:
+                type: string
+            details:
+                type: array
+                items:
+                    type: string
+                description: For NONDETERMINISTIC, each `Kind/namespace/name field` that differs.
+        description: |-
+            RenderWarning is something a render noticed about one component but did
+            not refuse.
     v1RenewJobResponse:
         type: object
         properties:
@@ -10304,10 +10590,21 @@ definitions:
                 description: A JSON object.
         description: |-
             ReplaceValues makes a component's values exactly this tree: an upload.
-            The request must carry `if_revision`, the head the tree was downloaded at.
+            The request must carry `if_revision`, the number of the latest revision
+            when the tree was downloaded.
         required:
             - component
             - tree_json
+    v1Requirements:
+        type: object
+        properties:
+            kubernetes:
+                $ref: '#/definitions/v1KubernetesRequirements'
+            infra:
+                $ref: '#/definitions/v1InfraRequirements'
+        description: |-
+            Requirements is what a version's bundle needs from where it runs, one
+            branch by the component's kind.
     v1Resolution:
         type: object
         properties:
@@ -10315,14 +10612,11 @@ definitions:
                 type: string
             kind:
                 $ref: '#/definitions/v1ConflictKind'
-            path_segments:
-                type: array
-                items:
-                    type: object
-                    $ref: '#/definitions/v1PathSegment'
+            path:
+                $ref: '#/definitions/v1ValuePath'
             keep:
                 $ref: '#/definitions/ResolutionKeep'
-        description: Resolution settles one Conflict, matched by component, kind and path_segments.
+        description: Resolution settles one Conflict, matched by component, kind and path.
         required:
             - component
     v1ResourceChange:
@@ -10402,7 +10696,7 @@ definitions:
     v1Revision:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: '`rev-` and twelve base36 characters.'
                 readOnly: true
@@ -10411,21 +10705,21 @@ definitions:
                 description: |-
                     The revision's resource name, ending in its number, such as
                     `projects/payments-api/environments/prod/changesets/cs-01jg7m3k2x9q/revisions/2`.
-                    The `uid` in place of the number names the same revision.
+                    The `id` in place of the number names the same revision.
             change_set_id:
                 type: string
-                description: The uid of the change set the revision belongs to.
+                description: The id of the change set the revision belongs to.
                 readOnly: true
             number:
                 type: integer
                 format: int32
                 description: The revision's ordinal within its change set, from 1.
-            cause:
-                $ref: '#/definitions/RevisionCause'
-            base_generation:
+            trigger:
+                $ref: '#/definitions/v1RevisionTrigger'
+            environment_generation:
                 type: string
                 format: int64
-                description: The environment's generation when the base was taken.
+                description: The environment's generation the change is measured against.
             entries:
                 type: array
                 items:
@@ -10442,7 +10736,25 @@ definitions:
             created_at:
                 type: string
                 format: date-time
-        description: Revision is one immutable cut of a change set.
+        description: |-
+            Revision is the whole change at one point, measured against the
+            environment at `environment_generation`. Each edit request saves a new
+            one, folding in the edits since the last, and a run plans the latest.
+    v1RevisionTrigger:
+        type: string
+        enum:
+            - TRIGGER_UNSPECIFIED
+            - EDIT
+            - REBASE
+            - REVERT
+        default: TRIGGER_UNSPECIFIED
+        description: |-
+            Trigger is why a revision was saved.
+
+             - EDIT: EditChangeSet or CreateChangeSet changed the change set.
+             - REBASE: RebaseChangeSet moved it onto the environment as it now is.
+             - REVERT: RevertChangeSet put components back to their content from before the
+            change set.
     v1RevokeAgentUseResponse:
         type: object
     v1RevokeApiKeyResponse:
@@ -10461,7 +10773,7 @@ definitions:
     v1Run:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `run-` and twelve base36 characters. Never changes and is never reused,
@@ -10473,30 +10785,24 @@ definitions:
                     The resource name,
                     `projects/{project}/environments/{environment}/runs/{run}`, such as
                     `projects/payments-api/environments/dev/runs/run-01jh2c8v5n4r`. The last
-                    segment is the run's uid, and the others carry the project's and the
+                    segment is the run's id, and the others carry the project's and the
                     environment's current names, so it changes when either is renamed; refer
-                    to a run by `uid` to keep a reference stable.
+                    to a run by `id` to keep a reference stable.
             environment_id:
                 type: string
                 description: |-
-                    The uid of the environment the run belongs to, which survives a rename
+                    The id of the environment the run belongs to, which survives a rename
                     of the environment.
                 readOnly: true
             revision_id:
                 type: string
                 description: A change set revision.
-            desired:
-                $ref: '#/definitions/v1Desired'
-                description: What the environment desires.
             change_set_id:
                 type: string
-                description: The change set of `revision_id`. Absent for a desired run.
+                description: The change set of `revision_id`.
                 readOnly: true
             status:
                 $ref: '#/definitions/v1RunStatus'
-                readOnly: true
-            trigger:
-                $ref: '#/definitions/v1RunTrigger'
                 readOnly: true
             wait_reason:
                 $ref: '#/definitions/v1WaitReason'
@@ -10524,9 +10830,7 @@ definitions:
                 items:
                     type: object
                     $ref: '#/definitions/v1Approval'
-                description: |-
-                    Approvals of this run's plan, including ones carried from an earlier run
-                    of the same revision.
+                description: Approvals of this run's plan.
                 readOnly: true
             finished_at:
                 type: string
@@ -10572,7 +10876,7 @@ definitions:
         type: string
         enum:
             - STATUS_UNSPECIFIED
-            - PREPARING
+            - RENDERING
             - QUEUED
             - PLANNING
             - PLANNED
@@ -10583,46 +10887,27 @@ definitions:
             - SUPERSEDED
             - FAILED
             - CANCELLED
-            - CLEAN
-            - DRIFTED
             - UNKNOWN
             - UNHEALTHY
         default: STATUS_UNSPECIFIED
         description: |-
-            Status is where the run is. A change set run or a reapply ends APPLIED,
-            UNHEALTHY, PARTIAL, UNKNOWN, NO_CHANGES, SUPERSEDED, FAILED or
-            CANCELLED; a drift check ends CLEAN, DRIFTED, FAILED or CANCELLED.
+            Status is where the run is. A run ends APPLIED, UNHEALTHY, PARTIAL,
+            UNKNOWN, NO_CHANGES, SUPERSEDED, FAILED or CANCELLED.
 
-             - PREPARING: The revision is being rendered into its artifact.
+             - RENDERING: The revision is being rendered into its artifact.
              - QUEUED: Waiting for an agent; `wait_reason` says why.
              - PLANNED: The plan has changes and can be approved and applied.
              - NO_CHANGES: The plan found nothing to change.
              - PARTIAL: The apply stopped partway; the environment is held until this run is
-            accepted, or, for a change set run, its change set is reverted.
+            accepted, or its change set is reverted.
              - SUPERSEDED: A newer plan replaced this one before it was applied.
              - FAILED: The plan or the apply failed; the phase says which.
-             - CLEAN: A drift check found the environment as desired.
-             - DRIFTED: A drift check found changes made outside Admiral.
              - UNKNOWN: The apply started and its agent never reported, so what it changed is
             not known. The environment is held as for PARTIAL: plan to see what
             landed, then revert or accept.
              - UNHEALTHY: The apply wrote every object, and a component did not become healthy.
             Nothing was left unwritten, so the environment is not held: fix forward
             in a new change set, or revert.
-    v1RunTrigger:
-        type: string
-        enum:
-            - TRIGGER_UNSPECIFIED
-            - USER
-            - SCHEDULE
-            - GATE
-        default: TRIGGER_UNSPECIFIED
-        description: |-
-            Trigger is what started the run.
-
-             - USER: A person or an API call.
-             - SCHEDULE: A drift check on the environment's schedule.
-             - GATE: A drift check the environment requires right before an apply.
     v1Runtime:
         type: object
         properties:
@@ -10654,7 +10939,7 @@ definitions:
     v1ServiceAccount:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `sa-` and twelve base36 characters. Never changes and is never reused,
@@ -10668,19 +10953,24 @@ definitions:
                     accounts, set on create and changed only by RenameServiceAccount. An
                     agent's takes the agent's name when it is made. Lowercase letters, digits
                     and hyphens, starting with a letter and ending with a letter or digit, 1 to
-                    63 characters. It may not have the shape of a uid (`sa-` and twelve
+                    63 characters. It may not have the shape of an id (`sa-` and twelve
                     characters).
             display_name:
                 type: string
                 description: |-
                     A label for people, such as "CI deployer". Optional; clients show the
                     name when it is unset.
+            avatar_url:
+                type: string
+                description: |-
+                    An image shown for the service account, such as a logo for the system it
+                    stands for. Absent when none is set.
             resource_name:
                 type: string
                 description: |-
                     The resource name, `serviceAccounts/{service_account}`, such as
                     `serviceAccounts/ci-deployer`. Built from the service account's name, so
-                    it changes when the service account is renamed; refer to it by `uid` to
+                    it changes when the service account is renamed; refer to it by `id` to
                     keep a reference stable.
             subject:
                 type: string
@@ -10695,15 +10985,17 @@ definitions:
                 description: |-
                     `iss-`: the issuer whose tokens it accepts. For an agent's, set when the
                     agent enrolls; empty before. For one that runs no agent, set on create.
-            agent_id:
-                type: string
-                description: |-
-                    `agt-`: the agent that runs as this service account. Empty for one that
-                    runs no agent.
-                readOnly: true
             enrolled_at:
                 type: string
                 format: date-time
+                readOnly: true
+            status:
+                $ref: '#/definitions/v1ServiceAccountStatus'
+                description: Whether the service account can sign in.
+                readOnly: true
+            status_reason:
+                type: string
+                description: Why the status last left ACTIVE. Empty while active.
                 readOnly: true
             etag:
                 type: string
@@ -10718,6 +11010,10 @@ definitions:
                 type: string
                 format: date-time
                 readOnly: true
+            updated_at:
+                type: string
+                format: date-time
+                readOnly: true
         description: |-
             ServiceAccount is a non-human principal. With `issuer_id` and `subject` set
             it signs in with a token from that issuer carrying that subject, matched
@@ -10725,6 +11021,19 @@ definitions:
             get a token from.
         required:
             - name
+    v1ServiceAccountStatus:
+        type: string
+        enum:
+            - STATUS_UNSPECIFIED
+            - ACTIVE
+            - SUSPENDED
+        default: STATUS_UNSPECIFIED
+        description: |-
+            Status is whether the service account can sign in.
+
+             - STATUS_UNSPECIFIED: Default value. Must not be used.
+             - ACTIVE: Can sign in and act.
+             - SUSPENDED: Suspended: cannot sign in or call the API.
     v1SetComponentOriginResponse:
         type: object
         properties:
@@ -10783,11 +11092,8 @@ definitions:
         properties:
             component:
                 type: string
-            path_segments:
-                type: array
-                items:
-                    type: object
-                    $ref: '#/definitions/v1PathSegment'
+            path:
+                $ref: '#/definitions/v1ValuePath'
             value_json:
                 type: string
                 description: |-
@@ -10798,6 +11104,7 @@ definitions:
             `helm --set` does. A map value replaces what was there.
         required:
             - component
+            - path
             - value_json
     v1SetVersion:
         type: object
@@ -11068,20 +11375,6 @@ definitions:
         description: |-
             TerraformChange is what a Terraform plan says about a resource beyond its
             values.
-    v1TerraformComponentSettings:
-        type: object
-        properties:
-            backend:
-                $ref: '#/definitions/v1InfraBackend'
-                description: |-
-                    Replaces the environment's backend for this component, location included:
-                    for adopting state that already exists somewhere else. Empty uses the
-                    environment's, at a location Admiral derives. Fixed at the component's
-                    first apply.
-        description: |-
-            TerraformComponentSettings is where a Terraform component's state lives.
-            The engine and version are the environment's, gated by the component's own
-            `required_version`.
     v1TerraformResourceRef:
         type: object
         properties:
@@ -11096,55 +11389,17 @@ definitions:
                 type: string
                 description: 'The provider''s source address: `registry.opentofu.org/hashicorp/aws`.'
         description: TerraformResourceRef names one Terraform resource instance.
-    v1Tracking:
-        type: object
-        properties:
-            kind:
-                $ref: '#/definitions/v1TrackingKind'
-            pattern:
-                type: string
-            after_merge:
-                $ref: '#/definitions/TrackingAfterMerge'
-        description: |-
-            Tracking is an environment's policy for following publishes. When a newly
-            published version of a component the environment runs matches, the
-            environment's draft change set for that component opens or is updated to
-            that version and plans. Tracking never applies; an apply comes from
-            ApplyRun, or from a merged pull request when `after_merge` is APPLY.
-        required:
-            - kind
-            - pattern
-    v1TrackingKind:
-        type: string
-        enum:
-            - KIND_UNSPECIFIED
-            - BRANCH
-            - TAG
-            - RANGE
-        default: KIND_UNSPECIFIED
-        description: |4-
-             - BRANCH: The pattern is a branch name or glob (`main`, `release/*`). A branch
-            is a floating tag the publisher applies, so the match is the version
-            the tag points at.
-             - TAG: The pattern is a glob over the component's tags (`v*`, `stable-*`).
-            The newest matching tag by publish time wins.
-             - RANGE: The pattern is a semver range (`>=1.4.0 <2.0.0`, `~1.4`) over the
-            component's semantic version tags, which never move. The highest
-            matching version wins. A pre-release matches only a range that names
-            one.
     v1UnsetValue:
         type: object
         properties:
             component:
                 type: string
-            path_segments:
-                type: array
-                items:
-                    type: object
-                    $ref: '#/definitions/v1PathSegment'
+            path:
+                $ref: '#/definitions/v1ValuePath'
         description: UnsetValue removes a path, so the default applies.
         required:
             - component
+            - path
     v1UpdateAgentResponse:
         type: object
         properties:
@@ -11218,7 +11473,7 @@ definitions:
     v1User:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: '`usr-` and twelve base36 characters. Never changes and is never reused.'
                 readOnly: true
@@ -11246,10 +11501,6 @@ definitions:
                     Whether the identity provider the user signs in with has verified the
                     email address.
                 readOnly: true
-            role:
-                $ref: '#/definitions/v1UserRole'
-                description: The user's standing in the organization.
-                readOnly: true
             status:
                 $ref: '#/definitions/v1UserStatus'
                 description: Whether the user can currently sign in.
@@ -11265,23 +11516,6 @@ definitions:
                 description: When the user was last updated.
                 readOnly: true
         description: User represents a user's profile information.
-    v1UserRole:
-        type: string
-        enum:
-            - USER_ROLE_UNSPECIFIED
-            - OWNER
-            - ADMIN
-            - MEMBER
-        default: USER_ROLE_UNSPECIFIED
-        description: |-
-            UserRole is a member's standing in the organization. The tiers imply one another
-            downward: an owner can do everything an administrator can, an administrator
-            everything a member can.
-
-             - USER_ROLE_UNSPECIFIED: Default value. Must not be used.
-             - OWNER: Owns the organization. An organization has exactly one owner.
-             - ADMIN: Manages members and organization settings.
-             - MEMBER: Ordinary membership.
     v1UserStatus:
         type: string
         enum:
@@ -11298,11 +11532,8 @@ definitions:
     v1ValueOp:
         type: object
         properties:
-            path_segments:
-                type: array
-                items:
-                    type: object
-                    $ref: '#/definitions/v1PathSegment'
+            path:
+                $ref: '#/definitions/v1ValuePath'
             op:
                 $ref: '#/definitions/v1ValueOpKind'
             value_json:
@@ -11329,28 +11560,30 @@ definitions:
     v1ValuePath:
         type: object
         properties:
-            path_segments:
+            segments:
                 type: array
                 items:
                     type: object
                     $ref: '#/definitions/v1PathSegment'
-                description: The keys from the root to the value.
-        description: ValuePath is the path to one value in a component's values, key by key.
+            display:
+                type: string
+                readOnly: true
+        description: |-
+            ValuePath is the path to one value in a component's values, key by key. A
+            request sends `segments`; Admiral fills `display` in every response, such
+            as `image.tag` or `ingress."a.b"`.
     v1ValueSource:
         type: object
         properties:
-            path_segments:
-                type: array
-                items:
-                    type: object
-                    $ref: '#/definitions/v1PathSegment'
+            path:
+                $ref: '#/definitions/v1ValuePath'
             origin:
                 $ref: '#/definitions/ValueSourceOrigin'
         description: ValueSource says where one value in an effective tree came from.
     v1Version:
         type: object
         properties:
-            uid:
+            id:
                 type: string
                 description: |-
                     `ver-` and twelve base36 characters. A changeset holds it beside the
@@ -11363,7 +11596,7 @@ definitions:
                     `components/cloud-sql/versions/sha256:9f2c…`.
             component_id:
                 type: string
-                description: The uid of the component this version belongs to, `cmp-`.
+                description: The id of the component this version belongs to, `cmp-`.
                 readOnly: true
             digest:
                 type: string
@@ -11383,29 +11616,15 @@ definitions:
                     The inputs and outputs the bundle exposes, inferred from the bundle at
                     publish.
                 readOnly: true
-            providers:
-                type: array
-                items:
-                    type: string
-                description: |-
-                    The Terraform providers the bundle's root and vendored modules require,
-                    as `namespace/type` addresses without a registry host, read offline at
-                    publish. Empty for a Kubernetes component.
-                readOnly: true
             baseline_values_json:
                 type: string
                 description: |-
                     The organization's defaults stored with this version, as a JSON object;
                     empty when there are none. The contract's defaults already include them.
                 readOnly: true
-            required_version:
-                type: string
-                description: |-
-                    The `required_version` constraint of a Terraform bundle's root, read at
-                    publish; empty when it states none. A range must accept the environment's
-                    version. An exact constraint (`= 1.10.6`) pins the component: it runs the
-                    environment's engine at that version, whatever version the environment
-                    sets, and never blocks the environment's version from moving.
+            requirements:
+                $ref: '#/definitions/v1Requirements'
+                description: What the bundle needs from where it runs, read at publish.
                 readOnly: true
             provenance:
                 $ref: '#/definitions/v1Provenance'
@@ -11415,7 +11634,7 @@ definitions:
                 type: array
                 items:
                     type: object
-                    $ref: '#/definitions/apiRegistryV1Finding'
+                    $ref: '#/definitions/v1Finding'
                 description: |-
                     What the checks at publish found. Informational findings do not block a
                     publish; a version with findings is published with them attached, so
@@ -11460,12 +11679,15 @@ definitions:
             digest:
                 type: string
                 description: '`sha256:<hex>` of the bundle.'
-            reference:
+            requested:
                 type: string
-                description: The tag or `sha256:` digest as given, such as `5.5.0` or `latest`.
+                description: |-
+                    The tag, branch or digest the version was asked for by, such as
+                    `latest`, `5.5.0`, `main` or `sha256:…`. `version_id` and `digest` are
+                    what it pointed to when it was taken.
         description: |-
             VersionRef is one registry version, as a change set or an environment
-            holds it: the digest it resolved to, and the reference a person asked for.
+            holds it: the digest it resolved to, and what a person asked for.
             A tag is resolved once, when the edit is made; if it moves later, nothing
             changes until the version is set again.
     v1VersionStatus:
@@ -11488,8 +11710,7 @@ definitions:
             component:
                 type: string
             path:
-                type: string
-                description: 'Display form: `image.tag`, `ingress."a.b"`.'
+                $ref: '#/definitions/v1ValuePath'
             message:
                 type: string
         description: |-
