@@ -10,7 +10,7 @@ tags:
         remove values, remove it; each request cuts one immutable revision.
         Nothing here plans or applies.
 
-        A change set's name is
+        A change set's resource name is
         `projects/{project}/environments/{environment}/changesets/{changeset}`.
         Admiral picks the last segment, the change set's `uid`: `cs-` and twelve
         base36 characters. A client that has only the uid reads the change set as
@@ -44,11 +44,11 @@ tags:
         version. Versions are never deleted; revoking one refuses new adoption
         while what already runs it keeps running.
 
-        A component's name is `components/{component}`, such as
+        A component's resource name is `components/{component}`, such as
         `components/cloud-sql`, and its `uid` addresses it too, as
-        `components/cmp-7q2k9m4x8p1c`. A component's name never changes. A version
-        is `components/{component}/versions/{digest}`, and a tag is
-        `components/{component}/tags/{tag}`.
+        `components/cmp-7q2k9m4x8p1c`. A component's name never changes. A
+        version's resource name is `components/{component}/versions/{digest}`, and
+        a tag's is `components/{component}/tags/{tag}`.
     - name: EnvironmentAPI
       description: |-
         EnvironmentAPI manages environments within a project.
@@ -56,11 +56,11 @@ tags:
         An environment is a named place a project deploys to (dev, staging,
         prod). What it runs changes only through change sets.
 
-        An environment's name is `projects/{project}/environments/{environment}`.
-        The last segment is the environment's id, such as
-        `projects/payments-api/environments/dev`, and its `uid` addresses it too,
-        as `projects/-/environments/env-01je3n6r1k8w`. An id can be renamed with
-        RenameEnvironment. A client that keeps a reference to an environment keeps
+        An environment's resource name is
+        `projects/{project}/environments/{environment}`. The last segment is the
+        environment's name, such as `projects/payments-api/environments/dev`, and
+        its `uid` addresses it too, as `projects/-/environments/env-01je3n6r1k8w`.
+        A name can be changed with RenameEnvironment. A client that keeps a reference to an environment keeps
         its `uid`, which never changes.
     - name: ServiceAccountAPI
       description: |-
@@ -70,9 +70,9 @@ tags:
         one, made with the agent; one that runs no agent, such as CI's, is made
         with CreateServiceAccount.
 
-        A service account's name is `serviceAccounts/{service_account}`, such as
-        `serviceAccounts/ci-deployer`. Its `uid` addresses it too, as
-        `serviceAccounts/sa-01jk2r8m4q7t`. An id can be changed with
+        A service account's resource name is `serviceAccounts/{service_account}`,
+        such as `serviceAccounts/ci-deployer`. Its `uid` addresses it too, as
+        `serviceAccounts/sa-01jk2r8m4q7t`. A name can be changed with
         RenameServiceAccount. A client that keeps a reference to a service account
         keeps its `uid`, which never changes.
     - name: IssuerAPI
@@ -85,9 +85,9 @@ tags:
         An agent's issuer is found or made when it enrolls, so this API is for an
         issuer named before anything enrolls, and for accepting rotated keys.
 
-        An issuer's name is `issuers/{issuer}`, such as `issuers/github-actions`.
-        Its `uid` addresses it too, as `issuers/iss-4m8q2x7k1p9c`. An id can be
-        changed with RenameIssuer.
+        An issuer's resource name is `issuers/{issuer}`, such as
+        `issuers/github-actions`. Its `uid` addresses it too, as
+        `issuers/iss-4m8q2x7k1p9c`. A name can be changed with RenameIssuer.
     - name: AgentAPI
       description: |-
         AgentAPI manages agents: what runs work inside your own infrastructure,
@@ -98,17 +98,18 @@ tags:
         only an agent granted to the organization, a team, its project, or the
         environment itself.
 
-        An agent's name is `agents/{agent}`. The segment is the agent's id, such as
-        `agents/k8s-prod`, and its `uid` addresses it too, as
-        `agents/agt-01jb2f9h6t0c`. An id can be renamed with RenameAgent. A client
+        An agent's resource name is `agents/{agent}`. The segment is the agent's
+        name, such as `agents/k8s-prod`, and its `uid` addresses it too, as
+        `agents/agt-01jb2f9h6t0c`. A name can be changed with RenameAgent. A client
         that keeps a reference to an agent keeps its `uid`, which never changes.
     - name: JobAPI
       description: |-
         JobAPI reads and cancels the jobs Admiral hands agents.
 
-        A plan or apply job is named under its run,
+        A plan or apply job's resource name is under its run,
         `projects/{project}/environments/{environment}/runs/{run}/jobs/{job}`. A
-        probe has no run and is named under its agent, `agents/{agent}/jobs/{job}`.
+        probe has no run and its resource name is under its agent,
+        `agents/{agent}/jobs/{job}`.
         The job segment is always the job's `uid`. Because a `uid` is unique, `-`
         stands in for any parent segment, so
         `projects/-/environments/-/runs/-/jobs/job-01jk4w0d7s2e` reads a job without
@@ -134,10 +135,11 @@ tags:
         long-lived secret a caller presents; the short-lived access token minted in
         exchange for it is a different thing and never appears here.
 
-        A key's name is `users/{user}/apiKeys/{api_key}`, where `{user}` is the
-        caller's user uid, such as `users/usr-01j9t5b6c3h1/apiKeys/ci-deploy`. The
-        key's `uid` addresses it too, as `users/-/apiKeys/key-8r3t6w1y4n9z`. An id
-        can be changed with RenameApiKey. A client that keeps a reference to a key
+        A key's resource name is `users/{user}/apiKeys/{api_key}`, where `{user}`
+        is the caller's user uid, such as
+        `users/usr-01j9t5b6c3h1/apiKeys/ci-deploy`. The key's `uid` addresses it
+        too, as `users/-/apiKeys/key-8r3t6w1y4n9z`. A name can be changed with
+        RenameApiKey. A client that keeps a reference to a key
         keeps its `uid`, which never changes.
 
         This API creates and lists the caller's own keys. A key bound to a
@@ -160,9 +162,9 @@ tags:
         decrypted only inside a publish, and never returned. Get and List return
         metadata only.
 
-        A credential's name is `credentials/{credential}`, such as
+        A credential's resource name is `credentials/{credential}`, such as
         `credentials/ghcr-read`, and its `uid` addresses it too, as
-        `credentials/cred-01jd8x4q2m7a`. An id can be renamed with
+        `credentials/cred-01jd8x4q2m7a`. A name can be changed with
         RenameCredential. A source holds the credential's `uid`, so a rename
         leaves it bound.
     - name: HealthcheckAPI
@@ -183,8 +185,8 @@ tags:
         a GitHub account once, here, and a source then names the connection by
         its `uid`.
 
-        A connection's id defaults to the vendor account's login, and it can be
-        renamed with RenameConnection. Its `uid` addresses it too, as
+        A connection's name defaults to the vendor account's login, and it can be
+        changed with RenameConnection. Its `uid` addresses it too, as
         `integrations/github/connections/int-01jd8x4q2m7a`, and never changes.
 
         The GitHub integration is Admiral's own GitHub App. A connection to it is
@@ -201,7 +203,7 @@ tags:
         UserAPI provides user profile retrieval and the list of an organization's members.
         The caller's own API keys are managed through ApiKeyAPI.
 
-        A user's name is `users/{user}`, where the segment is the user's `uid`,
+        A user's resource name is `users/{user}`, where the segment is the user's `uid`,
         such as `users/usr-01j9t5b6c3h1`. The segment is never the email address,
         which can change.
     - name: InvitationAPI
@@ -220,7 +222,7 @@ tags:
 
         Every request acts on the caller's own organization; none names one.
 
-        An invitation's name is `invitations/{invitation}`, where the segment is
+        An invitation's resource name is `invitations/{invitation}`, where the segment is
         the invitation's `uid`, such as `invitations/inv-01jm4c7v2x9q`.
     - name: OrganizationAPI
       description: |-
@@ -232,11 +234,11 @@ tags:
         this API.
 
         No request names an organization. The caller's organization comes from
-        their token, so there is no id to pass, none to get wrong, and no way to
-        name another organization.
+        their token, so there is nothing to pass, nothing to get wrong, and no way
+        to name another organization.
 
-        An organization's name is `organizations/{organization}`, such as
-        `organizations/acme`. The segment is the id the organization signs in
+        An organization's resource name is `organizations/{organization}`, such as
+        `organizations/acme`. The segment is the name the organization signs in
         under, and its `uid` never changes.
     - name: ProjectAPI
       description: |-
@@ -245,11 +247,11 @@ tags:
         A project is the fundamental unit in Admiral. It groups the
         environments one system is deployed to, such as dev, staging and prod.
 
-        A project's name is `projects/{project}`. The segment is the project's id,
-        such as `projects/payments-api`, and its `uid` addresses it too, as
-        `projects/prj-01jd8x4q2m7a`. An id can be renamed with RenameProject.
-        A client that keeps a reference to a project keeps its `uid`, which never
-        changes.
+        A project's resource name is `projects/{project}`. The segment is the
+        project's name, such as `projects/payments-api`, and its `uid` addresses it
+        too, as `projects/prj-01jd8x4q2m7a`. A name can be changed with
+        RenameProject. A client that keeps a reference to a project keeps its
+        `uid`, which never changes.
     - name: RunAPI
       description: |-
         RunAPI plans and applies. A run belongs to an environment and has one plan
@@ -265,7 +267,8 @@ tags:
         Every plan is a new run, so a change set's runs are the history of how it
         reached what was approved.
 
-        A run's name is `projects/{project}/environments/{environment}/runs/{run}`,
+        A run's resource name is
+        `projects/{project}/environments/{environment}/runs/{run}`,
         such as `projects/payments-api/environments/dev/runs/run-01jh2c8v5n4r`.
         The last segment is the run's uid. Because a uid is unique, `-` may stand
         for the project and the environment when a run is addressed, as in
@@ -281,9 +284,9 @@ tags:
 
         The organization comes from the caller's token, so no request names it.
 
-        A source's name is `sources/{source}`, such as `sources/bitnami`, and its
-        `uid` addresses it too, as `sources/src-01jd8x4q2m7a`. An id can be renamed
-        with RenameSource. A component's origin holds the source's `uid`, so a
+        A source's resource name is `sources/{source}`, such as `sources/bitnami`,
+        and its `uid` addresses it too, as `sources/src-01jd8x4q2m7a`. A name can be
+        changed with RenameSource. A component's origin holds the source's `uid`, so a
         rename leaves it in place.
 
         A source's trigger says what causes a version to exist. With REQUEST, a
@@ -302,7 +305,7 @@ paths:
     /v1/agents:
         get:
             summary: |-
-                ListAgents pages through the organization's agents, ordered by id.
+                ListAgents pages through the organization's agents, ordered by name.
                 Narrow it with `filter`, by kind or by what an agent may be assigned to.
             description: 'Scope: `agent:read`'
             operationId: AgentAPI_ListAgents
@@ -327,11 +330,14 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `name`,
-                    `display_name`, `kind`, and `assignable_to`, the agents a project's
+                    An AIP-160 filter expression. Filterable fields are `resource_name`,
+                    `name`, `display_name`, `kind`, and `assignable_to`, the agents a project's
                     environments may be assigned (a project uid).
 
                     Example: `kind = KUBERNETES AND assignable_to = "prj-4m8q2x7k1p9c"`
+
+                    `resource_name` takes the full resource name and `name` the short name,
+                    as in `name = "k8s-prod"`.
 
                     `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
                     them by uid in one call.
@@ -343,15 +349,15 @@ paths:
         post:
             summary: |-
                 CreateAgent records an agent and the service account it runs as, with the
-                id given in `agent_id`, and returns the single-use key it enrolls with.
+                name given in `agent.name`, and returns the single-use key it enrolls with.
                 Nothing about where it runs is named here: its issuer and subject are
                 learned when it enrolls. The request body carries the agent and its
                 grants, since who may use it is part of the act.
             description: |-
                 - ALREADY_EXISTS when the organization already has an agent with that
-                    id.
+                    name.
                   - ALREADY_EXISTS when a service account that runs no agent already has
-                    that id, since the agent's service account takes the same id.
+                    that name, since the agent's service account takes the same name.
 
                 Scope: `agent:write`
             operationId: AgentAPI_CreateAgent
@@ -375,10 +381,10 @@ paths:
     /v1/agents/{agent}:
         get:
             summary: |-
-                GetAgent returns an agent by name, what it last reported, and its
+                GetAgent returns an agent by resource name, what it last reported, and its
                 settings.
             description: |-
-                - NOT_FOUND when no agent has that name.
+                - NOT_FOUND when no agent has that resource name.
 
                 Scope: `agent:read`
             operationId: AgentAPI_GetAgent
@@ -434,7 +440,7 @@ paths:
             summary: |-
                 UpdateAgent changes the fields named in `update_mask`: an agent's display
                 name, settings, approval rule and allowed components. Settings are set
-                here and only here; an agent never reports them. An agent's id is changed
+                here and only here; an agent never reports them. An agent's name is changed
                 with RenameAgent, not here.
             description: |-
                 - INVALID_ARGUMENT when the mask names a field that can't be updated.
@@ -458,7 +464,8 @@ paths:
                   type: string
                 - name: agent
                   description: |-
-                    The agent with updated fields. Its `name` identifies the agent, and only
+                    The agent with updated fields. Its `resource_name` identifies the agent,
+                    and only
                     the fields named in `update_mask` are applied. Its `etag`, when set,
                     must match the agent's current one.
                   in: body
@@ -466,6 +473,14 @@ paths:
                   schema:
                     type: object
                     properties:
+                        name:
+                            type: string
+                            description: |-
+                                The name, such as `k8s-prod`. Unique among the organization's agents,
+                                set on create and changed only by RenameAgent. Its service account takes
+                                the same name. Lowercase letters, digits and hyphens, starting with a
+                                letter and ending with a letter or digit, 1 to 63 characters. It may not
+                                have the shape of a uid (`agt-` and twelve characters).
                         uid:
                             type: string
                             description: |-
@@ -476,7 +491,7 @@ paths:
                             type: string
                             description: |-
                                 A label for people, such as "Production cluster". Optional; clients show
-                                the id when it is unset.
+                                the name when it is unset.
                         kind:
                             $ref: '#/definitions/v1AgentKind'
                         settings:
@@ -520,9 +535,12 @@ paths:
                             format: date-time
                             readOnly: true
                     description: |-
-                        The agent with updated fields. Its `name` identifies the agent, and only
+                        The agent with updated fields. Its `resource_name` identifies the agent,
+                        and only
                         the fields named in `update_mask` are applied. Its `etag`, when set,
                         must match the agent's current one.
+                    required:
+                        - name
             tags:
                 - AgentAPI
     /v1/agents/{agent}/create-enrollment-key:
@@ -533,7 +551,7 @@ paths:
                 Kubernetes service account, say). It can do nothing else, expires within
                 an hour, and is revoked the moment it is used.
             description: |-
-                - NOT_FOUND when no agent has that name.
+                - NOT_FOUND when no agent has that resource name.
 
                 Scope: `agent:write`
             operationId: AgentAPI_CreateEnrollmentKey
@@ -565,7 +583,7 @@ paths:
                 environments, or one environment be assigned an agent. Only the agent's owner
                 or an organization admin may.
             description: |-
-                - NOT_FOUND when no agent has that name.
+                - NOT_FOUND when no agent has that resource name.
                   - PERMISSION_DENIED when the caller neither owns the agent nor is an
                     organization admin.
 
@@ -596,10 +614,10 @@ paths:
         get:
             summary: ListAgentGrants lists who may use an agent.
             description: |-
-                It takes the agent's `name`, not a `parent`, because a grant is not a
+                It takes the agent's `resource_name`, not a `parent`, because a grant is not a
                 resource of its own.
 
-                  - NOT_FOUND when no agent has that name.
+                  - NOT_FOUND when no agent has that resource name.
 
                 Scope: `agent:read`
             operationId: AgentAPI_ListAgentGrants
@@ -679,7 +697,7 @@ paths:
         get:
             summary: GetJob returns a job, with why it is waiting when it is.
             description: |-
-                - NOT_FOUND when no job has that name.
+                - NOT_FOUND when no job has that resource name.
 
                 Scope: `agent:read`
             operationId: JobAPI_GetJob2
@@ -709,7 +727,7 @@ paths:
                 CancelJob asks for a job to stop. A queued job is cancelled at once; a
                 running one learns it on its next lease renewal.
             description: |-
-                - NOT_FOUND when no job has that name.
+                - NOT_FOUND when no job has that resource name.
 
                 Scope: `agent:write`
             operationId: JobAPI_CancelJob2
@@ -746,7 +764,7 @@ paths:
                 running job. `complete` is set once the job has finished and nothing
                 more will be written.
             description: |-
-                - NOT_FOUND when no job has that name.
+                - NOT_FOUND when no job has that resource name.
 
                 Scope: `agent:read`
             operationId: JobAPI_GetJobLog2
@@ -785,11 +803,11 @@ paths:
     /v1/agents/{agent}/rename:
         post:
             summary: |-
-                RenameAgent gives an agent a new id. Its `uid`, its service account, its
-                grants and its assignments stay the same. Afterwards the old name is not
-                found, and a new agent may take the old id.
+                RenameAgent gives an agent a new name. Its `uid`, its service account, its
+                grants and its assignments stay the same. Afterwards the old resource name
+                is not found, and a new agent may take the old name.
             description: |-
-                - ALREADY_EXISTS when another agent has the new id.
+                - ALREADY_EXISTS when another agent has the new name.
                   - ABORTED when `etag` is set and the agent changed since it was read.
 
                 Scope: `agent:write`
@@ -822,7 +840,7 @@ paths:
                 agent under it keep the assignment until they change it, and their new
                 jobs wait with the reason AGENT_NOT_GRANTED.
             description: |-
-                - NOT_FOUND when no agent has that name.
+                - NOT_FOUND when no agent has that resource name.
 
                 Scope: `agent:write`
             operationId: AgentAPI_RevokeAgentUse
@@ -877,9 +895,10 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `name`,
-                    `display_name`, `description`, `labels.<key>` and `status` (ACTIVE or
-                    DEPRECATED).
+                    An AIP-160 filter expression. Filterable fields are `resource_name`,
+                    `name`, `display_name`, `description`, `labels.<key>` and `status`
+                    (ACTIVE or DEPRECATED). `resource_name` takes the full resource name and
+                    `name` the short name, as in `name = "cloud-sql"`.
 
                     Example: `status = ACTIVE AND labels.team = "payments"`
 
@@ -903,7 +922,7 @@ paths:
                 The same resolution under the same name is the same version, returned
                 with `unchanged` set.
             description: |-
-                `name` is the component, always. The import that creates it needs
+                `resource_name` is the component, always. The import that creates it needs
                 `source_id` and sets the component's origin to that source and
                 artifact. A later import under the same name is a bump: `source_id` and
                 `artifact` may be left empty, and the origin supplies them.
@@ -1007,9 +1026,9 @@ paths:
                 - RegistryAPI
     /v1/components/{component}:
         get:
-            summary: GetComponent returns a component by name, with its tags.
+            summary: GetComponent returns a component by resource name, with its tags.
             description: |-
-                - NOT_FOUND when no component has that name.
+                - NOT_FOUND when no component has that resource name.
 
                 Scope: `component:read`
             operationId: RegistryAPI_GetComponent
@@ -1092,14 +1111,21 @@ paths:
                   type: string
                 - name: component
                   description: |-
-                    The component with updated fields. Its `name` identifies the component,
-                    and only the fields named in `update_mask` are applied. Its `etag`, when
+                    The component with updated fields. Its `resource_name` identifies the
+                    component, and only the fields named in `update_mask` are applied. Its `etag`, when
                     set, must match the component's current one.
                   in: body
                   required: true
                   schema:
                     type: object
                     properties:
+                        name:
+                            type: string
+                            description: |-
+                                The name, such as `cloud-sql`: the last segment of `resource_name`.
+                                Unique among the organization's components, taken from the publish or
+                                import that creates the component, and never changed.
+                            readOnly: true
                         uid:
                             type: string
                             description: |-
@@ -1178,8 +1204,8 @@ paths:
                             format: date-time
                             readOnly: true
                     description: |-
-                        The component with updated fields. Its `name` identifies the component,
-                        and only the fields named in `update_mask` are applied. Its `etag`, when
+                        The component with updated fields. Its `resource_name` identifies the
+                        component, and only the fields named in `update_mask` are applied. Its `etag`, when
                         set, must match the component's current one.
             tags:
                 - RegistryAPI
@@ -1378,12 +1404,13 @@ paths:
     /v1/components/{component}/versions/{version}:
         get:
             summary: |-
-                GetVersion returns one version. A version's name ends in its digest,
+                GetVersion returns one version. A version's resource name ends in its
+                digest,
                 `components/cloud-sql/versions/sha256:<hex>`, and the last segment also
                 takes a tag (`components/cloud-sql/versions/v1.2.0`) or the version's
                 uid (`components/-/versions/ver-<uid>`).
             description: |-
-                - NOT_FOUND when no version has that name.
+                - NOT_FOUND when no version has that resource name.
 
                 Scope: `component:read`
             operationId: RegistryAPI_GetVersion
@@ -1452,7 +1479,7 @@ paths:
         get:
             summary: |-
                 ListCredentials pages through the caller's organization's credentials,
-                ordered by id. Secrets are never included.
+                ordered by name. Secrets are never included.
             description: 'Scope: `credential:read`'
             operationId: CredentialAPI_ListCredentials
             responses:
@@ -1480,8 +1507,10 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `name`,
-                    `display_name`, `type` and `labels.<key>`.
+                    An AIP-160 filter expression. Filterable fields are `resource_name`,
+                    `name`, `display_name`, `type` and `labels.<key>`. `resource_name` takes
+                    the full resource name and `name` the short name, as in
+                    `name = "ghcr-read"`.
 
                     Example: `type = GITHUB_APP AND labels.team = "platform"`
 
@@ -1495,13 +1524,13 @@ paths:
         post:
             summary: |-
                 CreateCredential registers a credential in the caller's organization,
-                with the id given in `credential_id`. The `type` and the populated
+                with the name given in `credential.name`. The `type` and the populated
                 `auth_config` variant must agree.
             description: |-
                 - PERMISSION_DENIED without permission to manage credentials, which
                     organization admins hold by default.
                   - ALREADY_EXISTS when the organization already has a credential with
-                    that id.
+                    that name.
 
                 Scope: `credential:write`
             operationId: CredentialAPI_CreateCredential
@@ -1519,21 +1548,12 @@ paths:
                   description: |-
                     The credential to create: `type`, `auth_config`, and optionally
                     `display_name`, `description`, `labels` and `allowed_hosts`. `type` and
-                    the populated `auth_config` variant must agree. Output-only fields and
-                    `name` are ignored.
+                    the populated `auth_config` variant must agree, and `name` is required.
+                    Output-only fields and `resource_name` are ignored.
                   in: body
                   required: true
                   schema:
                     $ref: '#/definitions/v1Credential'
-                - name: credential_id
-                  description: |-
-                    The new credential's id, the last segment of its name. Lowercase
-                    letters, digits and hyphens, starting with a letter and ending with a
-                    letter or digit, 1 to 63 characters. It may not have the shape of a uid
-                    (`cred-` and twelve characters).
-                  in: query
-                  required: true
-                  type: string
                 - name: request_id
                   description: |-
                     A UUID the client generates once per create and sends again on every
@@ -1548,10 +1568,10 @@ paths:
     /v1/credentials/{credential}:
         get:
             summary: |-
-                GetCredential returns a credential's metadata by name. The secret is
+                GetCredential returns a credential's metadata by resource name. The secret is
                 never included.
             description: |-
-                - NOT_FOUND when no credential has that name.
+                - NOT_FOUND when no credential has that resource name.
 
                 Scope: `credential:read`
             operationId: CredentialAPI_GetCredential
@@ -1575,7 +1595,7 @@ paths:
             summary: |-
                 DeleteCredential removes a credential and destroys its secret. Versions
                 already published are unaffected, and their provenance keeps the
-                credential's uid and id as history. A source that held it moves to
+                credential's uid and name as history. A source that held it moves to
                 NEEDS_ATTENTION.
             description: |-
                 - PERMISSION_DENIED without permission to manage credentials, which
@@ -1612,7 +1632,7 @@ paths:
             summary: |-
                 UpdateCredential changes the fields named in `update_mask`: a
                 credential's display name, description, labels, allowed hosts, or
-                secret. The type is immutable, and the id changes with
+                secret. The type is immutable, and the name changes with
                 RenameCredential. A new secret replaces the old one whole; a rotation is
                 an update with `auth_config` in the mask.
             description: |-
@@ -1640,7 +1660,7 @@ paths:
                   type: string
                 - name: credential
                   description: |-
-                    The credential with updated fields. Its `name` identifies the
+                    The credential with updated fields. Its `resource_name` identifies the
                     credential, and only the fields named in `update_mask` are applied. Its
                     `etag`, when set, must match the credential's current one.
                   in: body
@@ -1648,6 +1668,14 @@ paths:
                   schema:
                     type: object
                     properties:
+                        name:
+                            type: string
+                            description: |-
+                                The name, such as `ghcr-read`. Unique among the organization's
+                                credentials, set on create and changed only by RenameCredential.
+                                Lowercase letters, digits and hyphens, starting with a letter and ending
+                                with a letter or digit, 1 to 63 characters. It may not have the shape of a
+                                uid (`cred-` and twelve characters).
                         uid:
                             type: string
                             description: |-
@@ -1657,8 +1685,8 @@ paths:
                         display_name:
                             type: string
                             description: |-
-                                A label for people, such as "GHCR read". Optional; clients show the id
-                                when it is unset.
+                                A label for people, such as "GHCR read". Optional; clients show the
+                                name when it is unset.
                         description:
                             type: string
                         labels:
@@ -1709,21 +1737,23 @@ paths:
                             format: date-time
                             readOnly: true
                     description: |-
-                        The credential with updated fields. Its `name` identifies the
+                        The credential with updated fields. Its `resource_name` identifies the
                         credential, and only the fields named in `update_mask` are applied. Its
                         `etag`, when set, must match the credential's current one.
+                    required:
+                        - name
             tags:
                 - CredentialAPI
     /v1/credentials/{credential}/rename:
         post:
             summary: |-
-                RenameCredential gives a credential a new id. Its `uid`, its secret and
-                the sources that hold it stay the same. Afterwards the old name is not
-                found, and a new credential may take the old id.
+                RenameCredential gives a credential a new name. Its `uid`, its secret
+                and the sources that hold it stay the same. Afterwards the old resource
+                name is not found, and a new credential may take the old name.
             description: |-
                 - PERMISSION_DENIED without permission to manage credentials, which
                     organization admins hold by default.
-                  - ALREADY_EXISTS when another credential has the new id.
+                  - ALREADY_EXISTS when another credential has the new name.
                   - ABORTED when `etag` is set and the credential changed since it was
                     read.
 
@@ -1754,7 +1784,7 @@ paths:
         get:
             summary: |-
                 ListIntegrations pages through the integrations Admiral offers, ordered
-                by id.
+                by name.
             description: 'Scope: `integration:read`'
             operationId: IntegrationAPI_ListIntegrations
             responses:
@@ -1784,9 +1814,9 @@ paths:
                 - IntegrationAPI
     /v1/integrations/{integration}:
         get:
-            summary: GetIntegration returns one integration by name.
+            summary: GetIntegration returns one integration by resource name.
             description: |-
-                - NOT_FOUND when Admiral offers no integration with that name.
+                - NOT_FOUND when Admiral offers no integration with that resource name.
 
                 Scope: `integration:read`
             operationId: IntegrationAPI_GetIntegration
@@ -1843,10 +1873,11 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `name` and
-                    `status`.
+                    An AIP-160 filter expression. Filterable fields are `resource_name`,
+                    `name` and `status`. `resource_name` takes the full resource name, with
+                    `-` for the integration, and `name` the short name.
 
-                    Example: `status = NEEDS_ATTENTION`
+                    Example: `status = NEEDS_ATTENTION AND name = "acme"`
 
                     `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
                     them by uid in one call.
@@ -1864,8 +1895,8 @@ paths:
                 `integrations/github` the installation id. Admiral proves the
                 installation is the user's before it binds it.
             description: |-
-                The connection's id is `connection_id` when it is set, and otherwise the
-                vendor account's login, lowercased.
+                The connection's name is `connection_name` when it is set, and otherwise
+                the vendor account's login, lowercased.
 
                   - INVALID_ARGUMENT when the callback variant does not match `parent`.
                   - FAILED_PRECONDITION when the state is invalid or expired, or the
@@ -1873,7 +1904,7 @@ paths:
                   - PERMISSION_DENIED when the state belongs to another organization or
                     user, or the installation is not the user's.
                   - ALREADY_EXISTS when another organization holds this installation, or
-                    another connection to the integration has the id.
+                    another connection to the integration has the name.
                   - OK with the existing connection when this organization already
                     holds the installation, including a reinstall of a disconnected one.
 
@@ -1902,9 +1933,9 @@ paths:
                 - IntegrationAPI
     /v1/integrations/{integration}/connections/{connection}:
         get:
-            summary: GetConnection returns one connection by name.
+            summary: GetConnection returns one connection by resource name.
             description: |-
-                - NOT_FOUND when no connection has that name.
+                - NOT_FOUND when no connection has that resource name.
 
                 Scope: `integration:read`
             operationId: IntegrationAPI_GetConnection
@@ -1970,12 +2001,12 @@ paths:
     /v1/integrations/{integration}/connections/{connection}/rename:
         post:
             summary: |-
-                RenameConnection gives a connection a new id. Its `uid` stays the same,
-                so every source that names it keeps working. Afterwards the old name is
-                not found, and a new connection may take the old id.
+                RenameConnection gives a connection a new name. Its `uid` stays the
+                same, so every source that names it keeps working. Afterwards the old
+                resource name is not found, and a new connection may take the old name.
             description: |-
                 - ALREADY_EXISTS when another connection to the same integration has
-                    the new id.
+                    the new name.
                   - ABORTED when `etag` is set and the connection changed since it was
                     read.
 
@@ -2019,7 +2050,8 @@ paths:
                 organization, since GitHub lets only an owner install an app that asks
                 for organization permissions.
 
-                  - NOT_FOUND when Admiral offers no integration with that name.
+                  - NOT_FOUND when Admiral offers no integration with that resource
+                    name.
                   - INVALID_ARGUMENT when the integration is not installed through an
                     app.
 
@@ -2115,7 +2147,7 @@ paths:
                         $ref: '#/definitions/googleRpcStatus'
             parameters:
                 - name: invitation
-                  description: 'The invitation to issue: `email` and `role`. The server mints its name.'
+                  description: 'The invitation to issue: `email` and `role`. The server mints its resource name.'
                   in: body
                   required: true
                   schema:
@@ -2139,7 +2171,7 @@ paths:
                 changes nothing.
             description: |-
                 - NOT_FOUND when the caller's organization has no invitation with that
-                    name.
+                    resource name.
                   - FAILED_PRECONDITION when it was already accepted. There is a member
                     now, and that is a different act.
 
@@ -2192,9 +2224,11 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. The filterable field is `name`.
+                    An AIP-160 filter expression. Filterable fields are `resource_name`,
+                    which takes the full resource name, and `name`, which takes the short
+                    name.
 
-                    Example: `name = "issuers/github-actions"`
+                    Example: `name = "github-actions"`
 
                     `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
                     them by uid in one call.
@@ -2205,11 +2239,11 @@ paths:
                 - IssuerAPI
         post:
             summary: |-
-                CreateIssuer records an issuer to trust, with the id given in
-                `issuer_id`: give `jwks_uri` when its keys are public (GKE, EKS, GitHub
+                CreateIssuer records an issuer to trust, with the name given in
+                `issuer.name`: give `jwks_uri` when its keys are public (GKE, EKS, GitHub
                 Actions, Google, AWS), or the keys themselves when not.
             description: |-
-                - ALREADY_EXISTS when another issuer has that id.
+                - ALREADY_EXISTS when another issuer has that name.
 
                 Scope: `serviceaccount:write`
             operationId: IssuerAPI_CreateIssuer
@@ -2225,21 +2259,13 @@ paths:
             parameters:
                 - name: issuer
                   description: |-
-                    The issuer to create: `iss` and `keys`, and optionally `display_name`.
-                    Output-only fields and `name` are ignored.
+                    The issuer to create: `name`, `iss` and `keys`, and optionally
+                    `display_name`.
+                    Output-only fields and `resource_name` are ignored.
                   in: body
                   required: true
                   schema:
                     $ref: '#/definitions/v1Issuer'
-                - name: issuer_id
-                  description: |-
-                    The new issuer's id, the last segment of its name. Lowercase letters,
-                    digits and hyphens, starting with a letter and ending with a letter or
-                    digit, 1 to 63 characters. It may not have the shape of a uid (`iss-` and
-                    twelve characters).
-                  in: query
-                  required: true
-                  type: string
                 - name: request_id
                   description: |-
                     A UUID the client generates once per create and sends again on every
@@ -2253,9 +2279,9 @@ paths:
                 - IssuerAPI
     /v1/issuers/{issuer}:
         get:
-            summary: GetIssuer returns an issuer by name, and the key ids it trusts.
+            summary: GetIssuer returns an issuer by resource name, and the key ids it trusts.
             description: |-
-                - NOT_FOUND when no issuer has that name.
+                - NOT_FOUND when no issuer has that resource name.
 
                 Scope: `serviceaccount:read`
             operationId: IssuerAPI_GetIssuer
@@ -2310,11 +2336,11 @@ paths:
     /v1/issuers/{issuer}/rename:
         post:
             summary: |-
-                RenameIssuer gives an issuer a new id. Its `uid`, `iss`, keys and the
-                service accounts that trust it stay the same. Afterwards the old name is
-                not found, and a new issuer may take the old id.
+                RenameIssuer gives an issuer a new name. Its `uid`, `iss`, keys and the
+                service accounts that trust it stay the same. Afterwards the old resource
+                name is not found, and a new issuer may take the old name.
             description: |-
-                - ALREADY_EXISTS when another issuer has the new id.
+                - ALREADY_EXISTS when another issuer has the new name.
                   - ABORTED when `etag` is set and the issuer changed since it was read.
 
                 Scope: `serviceaccount:write`
@@ -2346,7 +2372,7 @@ paths:
                 SetIssuerKeys replaces where an issuer's keys come from, or accepts the
                 keys an agent last reported.
             description: |-
-                - NOT_FOUND when no issuer has that name.
+                - NOT_FOUND when no issuer has that resource name.
 
                 Scope: `serviceaccount:write`
             operationId: IssuerAPI_SetIssuerKeys
@@ -2390,7 +2416,7 @@ paths:
         patch:
             summary: UpdateOrganization updates the caller's own organization's mutable settings.
             description: |-
-                Only `display_name` is mutable. The id in `name` is part of the account's
+                Only `display_name` is mutable. The `name` is part of the account's
                 identity and `status` is set by lifecycle operations, neither of which an
                 organization performs on itself. The logo is set in the console.
 
@@ -2424,7 +2450,7 @@ paths:
         get:
             summary: |-
                 ListProjects pages through the projects in the caller's organization,
-                ordered by id.
+                ordered by name.
             description: 'Scope: `project:read`'
             operationId: ProjectAPI_ListProjects
             responses:
@@ -2452,10 +2478,11 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `name`,
-                    `display_name` and `labels.<key>`.
+                    An AIP-160 filter expression. Filterable fields are `resource_name`,
+                    `name`, `display_name` and `labels.<key>`. `resource_name` takes the full
+                    resource name and `name` the short name.
 
-                    Example: `labels.team = "logistics" AND name = "projects/inventory-api"`
+                    Example: `labels.team = "logistics" AND name = "inventory-api"`
 
                     `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
                     them by uid in one call.
@@ -2467,10 +2494,10 @@ paths:
         post:
             summary: |-
                 CreateProject creates a project in the caller's organization, with the
-                id given in `project_id`.
+                name given in `project.name`.
             description: |-
                 - ALREADY_EXISTS when the organization already has a project with
-                    that id.
+                    that name.
 
                 Scope: `project:write`
             operationId: ProjectAPI_CreateProject
@@ -2485,20 +2512,13 @@ paths:
                         $ref: '#/definitions/googleRpcStatus'
             parameters:
                 - name: project
-                  description: The project to create. Output-only fields and `name` are ignored.
+                  description: |-
+                    The project to create, with its `name`. Output-only fields and
+                    `resource_name` are ignored.
                   in: body
                   required: true
                   schema:
                     $ref: '#/definitions/v1Project'
-                - name: project_id
-                  description: |-
-                    The new project's id, the last segment of its name. Lowercase letters,
-                    digits and hyphens, starting with a letter and ending with a letter or
-                    digit, 1 to 63 characters. It may not have the shape of a uid
-                    (`prj-` and twelve characters).
-                  in: query
-                  required: true
-                  type: string
                 - name: request_id
                   description: |-
                     A UUID the client generates once per create and sends again on every
@@ -2512,9 +2532,9 @@ paths:
                 - ProjectAPI
     /v1/projects/{project}:
         get:
-            summary: GetProject returns a project by name.
+            summary: GetProject returns a project by resource name.
             description: |-
-                - NOT_FOUND when no project has that name.
+                - NOT_FOUND when no project has that resource name.
 
                 Scope: `project:read`
             operationId: ProjectAPI_GetProject
@@ -2570,7 +2590,7 @@ paths:
                 - ProjectAPI
         patch:
             summary: |-
-                UpdateProject changes the fields named in `update_mask`. A project's id
+                UpdateProject changes the fields named in `update_mask`. A project's name
                 is changed with RenameProject, not here.
             description: |-
                 - INVALID_ARGUMENT when the mask names a field that can't be updated.
@@ -2594,7 +2614,8 @@ paths:
                   type: string
                 - name: project
                   description: |-
-                    The project with updated fields. Its `name` identifies the project, and
+                    The project with updated fields. Its `resource_name` identifies the
+                    project, and
                     only the fields named in `update_mask` are applied. Its `etag`, when
                     set, must match the project's current one.
                   in: body
@@ -2602,6 +2623,14 @@ paths:
                   schema:
                     type: object
                     properties:
+                        name:
+                            type: string
+                            description: |-
+                                The name, such as `payments-api`. Unique among the organization's
+                                projects, set on create and changed only by RenameProject. Lowercase
+                                letters, digits and hyphens, starting with a letter and ending with a
+                                letter or digit, 1 to 63 characters. It may not have the shape of a uid
+                                (`prj-` and twelve characters).
                         uid:
                             type: string
                             description: |-
@@ -2612,7 +2641,7 @@ paths:
                             type: string
                             description: |-
                                 A label for people, such as "Payments API". Optional; clients show the
-                                id when it is unset.
+                                name when it is unset.
                         description:
                             type: string
                             description: |-
@@ -2646,9 +2675,12 @@ paths:
                             description: When the project was last updated.
                             readOnly: true
                     description: |-
-                        The project with updated fields. Its `name` identifies the project, and
+                        The project with updated fields. Its `resource_name` identifies the
+                        project, and
                         only the fields named in `update_mask` are applied. Its `etag`, when
                         set, must match the project's current one.
+                    required:
+                        - name
             tags:
                 - ProjectAPI
     /v1/projects/{project}/environments:
@@ -2687,10 +2719,13 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `name`,
-                    `display_name`, `description` and `labels.<key>`.
+                    An AIP-160 filter expression. Filterable fields are `resource_name`,
+                    `name`, `display_name`, `description` and `labels.<key>`.
+                    `resource_name` takes the full resource name, with `-` for the project,
+                    and `name` the short name.
 
-                    Example: `labels.region = "us-east-1" AND name = "projects/payments-api/environments/prod"`
+                    Example: `labels.region = "us-east-1" AND name = "prod"`, or
+                    `resource_name = "projects/-/environments/prod"`
 
                     `uid` is filterable too: `uid = "a" OR uid = "b"` reads up to 100 of
                     them by uid in one call.
@@ -2701,12 +2736,12 @@ paths:
                 - EnvironmentAPI
         post:
             summary: |-
-                CreateEnvironment creates an environment in a project, with the id given
-                in `environment_id`.
+                CreateEnvironment creates an environment in a project, with the name
+                given in `environment.name`.
             description: |-
                 - NOT_FOUND when the project does not exist.
                   - ALREADY_EXISTS when the project already has an environment with that
-                    id.
+                    name.
 
                 Scope: `env:write`
             operationId: EnvironmentAPI_CreateEnvironment
@@ -2725,21 +2760,13 @@ paths:
                   required: true
                   type: string
                 - name: environment
-                  description: The environment to create. Output-only fields and `name` are ignored.
+                  description: |-
+                    The environment to create, with its `name`. Output-only fields and
+                    `resource_name` are ignored.
                   in: body
                   required: true
                   schema:
                     $ref: '#/definitions/v1Environment'
-                - name: environment_id
-                  description: |-
-                    The new environment's id, the last segment of its name. Lowercase
-                    letters, digits and hyphens, starting with a letter and ending with a
-                    letter or digit, 1 to 63 characters. Unique within the project, so two
-                    projects may each have a `prod`. It may not have the shape of a uid
-                    (`env-` and twelve characters).
-                  in: query
-                  required: true
-                  type: string
                 - name: request_id
                   description: |-
                     A UUID the client generates once per create and sends again on every
@@ -2753,9 +2780,9 @@ paths:
                 - EnvironmentAPI
     /v1/projects/{project}/environments/{environment}:
         get:
-            summary: GetEnvironment returns an environment by name.
+            summary: GetEnvironment returns an environment by resource name.
             description: |-
-                - NOT_FOUND when no environment has that name.
+                - NOT_FOUND when no environment has that resource name.
 
                 Scope: `env:read`
             operationId: EnvironmentAPI_GetEnvironment
@@ -2822,7 +2849,7 @@ paths:
         patch:
             summary: |-
                 UpdateEnvironment changes the fields named in `update_mask`. An
-                environment's id is changed with RenameEnvironment, not here.
+                environment's name is changed with RenameEnvironment, not here.
             description: |-
                 - INVALID_ARGUMENT when the mask names a field that can't be updated.
                   - ABORTED when `etag` is set and the environment changed since it was
@@ -2850,7 +2877,7 @@ paths:
                   type: string
                 - name: environment
                   description: |-
-                    The environment with updated fields. Its `name` identifies the
+                    The environment with updated fields. Its `resource_name` identifies the
                     environment, and only the fields named in `update_mask` are applied. Its
                     `etag`, when set, must match the environment's current one.
                   in: body
@@ -2858,6 +2885,14 @@ paths:
                   schema:
                     type: object
                     properties:
+                        name:
+                            type: string
+                            description: |-
+                                The name, such as `dev`. Unique among the project's environments, so two
+                                projects may each have a `prod`. Set on create and changed only by
+                                RenameEnvironment. Lowercase letters, digits and hyphens, starting with
+                                a letter and ending with a letter or digit, 1 to 63 characters. It may
+                                not have the shape of a uid (`env-` and twelve characters).
                         uid:
                             type: string
                             description: |-
@@ -2871,8 +2906,8 @@ paths:
                         display_name:
                             type: string
                             description: |-
-                                A label for people, such as "Production". Optional; clients show the id
-                                when it is unset.
+                                A label for people, such as "Production". Optional; clients show the
+                                name when it is unset.
                         description:
                             type: string
                             description: |-
@@ -2964,9 +2999,11 @@ paths:
                             description: When the environment was last updated.
                             readOnly: true
                     description: |-
-                        The environment with updated fields. Its `name` identifies the
+                        The environment with updated fields. Its `resource_name` identifies the
                         environment, and only the fields named in `update_mask` are applied. Its
                         `etag`, when set, must match the environment's current one.
+                    required:
+                        - name
             tags:
                 - EnvironmentAPI
     /v1/projects/{project}/environments/{environment}/changesets:
@@ -3022,11 +3059,11 @@ paths:
         post:
             summary: |-
                 CreateChangeSet opens a change set against an environment. Admiral picks
-                its id. Edits given here cut revision 1 in the same request; with none,
+                its uid. Edits given here cut revision 1 in the same request; with none,
                 it has no revision until its first edit. The whole request is the REST
                 body, because `edits` describe the act, not the change set.
             description: |-
-                - NOT_FOUND when no environment has the name in `parent`.
+                - NOT_FOUND when no environment has the resource name in `parent`.
                   - FAILED_PRECONDITION and ALREADY_EXISTS for an edit, as EditChangeSet
                     says.
 
@@ -3061,7 +3098,7 @@ paths:
         get:
             summary: GetChangeSet returns a change set and its head revision with entries.
             description: |-
-                - NOT_FOUND when no change set has that name.
+                - NOT_FOUND when no change set has that resource name.
 
                 Scope: `changeset:read`
             operationId: ChangeSetAPI_GetChangeSet
@@ -3126,7 +3163,7 @@ paths:
                   type: string
                 - name: change_set
                   description: |-
-                    The change set with updated fields. Its `name` identifies it, and only
+                    The change set with updated fields. Its `resource_name` identifies it, and only
                     the fields named in `update_mask` are applied. Its `etag`, when set,
                     must match the change set's current one.
                   in: body
@@ -3137,7 +3174,7 @@ paths:
                         uid:
                             type: string
                             description: |-
-                                `cs-` and twelve base36 characters, the last segment of `name`. Never
+                                `cs-` and twelve base36 characters, the last segment of `resource_name`. Never
                                 changes and is never reused.
                             readOnly: true
                         project_id:
@@ -3204,7 +3241,7 @@ paths:
                             format: date-time
                             readOnly: true
                     description: |-
-                        The change set with updated fields. Its `name` identifies it, and only
+                        The change set with updated fields. Its `resource_name` identifies it, and only
                         the fields named in `update_mask` are applied. Its `etag`, when set,
                         must match the change set's current one.
             tags:
@@ -3670,11 +3707,17 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `name`, `kind`,
+                    An AIP-160 filter expression. Filterable fields are `resource_name`,
+                    `name`, `kind`,
                     `version.component_id` (the registry component, `cmp-`, it runs) and
                     `version.version_id` (the registry version, `ver-`, it runs).
 
-                    Example: `version.component_id = "cmp-7q2k9m4x8p1c" AND version.version_id = "ver-3k9x2m7qpl0a"`
+                    `resource_name` takes the full resource name, with `-` for any parent,
+                    and `name` the short name.
+
+                    Example: `version.component_id = "cmp-7q2k9m4x8p1c" AND version.version_id = "ver-3k9x2m7qpl0a"`,
+                    or `resource_name = "projects/-/environments/-/components/web"`, or
+                    `name = "web"`
                   in: query
                   required: false
                   type: string
@@ -3682,9 +3725,9 @@ paths:
                 - EnvironmentAPI
     /v1/projects/{project}/environments/{environment}/components/{component}:
         get:
-            summary: GetEnvironmentComponent returns one live component by name.
+            summary: GetEnvironmentComponent returns one live component by resource name.
             description: |-
-                - NOT_FOUND when no live component has that name.
+                - NOT_FOUND when no live component has that resource name.
 
                 Scope: `env:read`
             operationId: EnvironmentAPI_GetEnvironmentComponent
@@ -3720,7 +3763,7 @@ paths:
                 it, with `effective` the whole tree it receives, each value labelled with
                 where it came from.
             description: |-
-                - NOT_FOUND when no live component has that name.
+                - NOT_FOUND when no live component has that resource name.
 
                 Scope: `env:read`
             operationId: EnvironmentAPI_GetEnvironmentComponentValues
@@ -3756,17 +3799,17 @@ paths:
     /v1/projects/{project}/environments/{environment}/rename:
         post:
             summary: |-
-                RenameEnvironment gives an environment a new id. Its `uid`, what it runs
-                and its change sets stay the same. Afterwards the old name is not found,
-                and a new environment in the project may take the old id.
+                RenameEnvironment gives an environment a new name. Its `uid`, what it
+                runs and its change sets stay the same. Afterwards the old resource name
+                is not found, and a new environment in the project may take the old name.
             description: |-
                 A Terraform workspace on Admiral's hosted state is named
                 `<project>_<environment>_<component>`, so a `cloud` block that names the
-                old id stops resolving too. Name the workspace `<environment uid>_<component>`,
+                old name stops resolving too. Name the workspace `<environment uid>_<component>`,
                 such as `env-01je3n6r1k8w_web`, to keep it working across renames.
 
                   - ALREADY_EXISTS when another environment in the project has the new
-                    id.
+                    name.
                   - ABORTED when `etag` is set and the environment changed since it was
                     read.
 
@@ -3904,7 +3947,7 @@ paths:
                 GetRun returns a run: where it is, its plan and apply phases, and its
                 approvals.
             description: |-
-                - NOT_FOUND when no run has that name.
+                - NOT_FOUND when no run has that resource name.
 
                 Scope: `run:read`
             operationId: RunAPI_GetRun
@@ -3939,7 +3982,7 @@ paths:
                 releases the hold. It is recorded with its reason, and a change set run's
                 change set becomes APPLIED.
             description: |-
-                - NOT_FOUND when no run has that name.
+                - NOT_FOUND when no run has that resource name.
                   - FAILED_PRECONDITION when the run's change set does not hold its
                     environment, or the change set is applying again.
 
@@ -3983,7 +4026,7 @@ paths:
                 checked by digest, and the engine refuses a saved plan once the state has
                 moved.
             description: |-
-                - NOT_FOUND when no run has that name.
+                - NOT_FOUND when no run has that resource name.
                   - FAILED_PRECONDITION when the run is not PLANNED, an approval in
                     `required_approval` is missing, the change set is behind, the
                     environment is held, or the run is a drift check.
@@ -4030,7 +4073,7 @@ paths:
                 resource the same action and the same new value for each attribute the
                 apply changes.
             description: |-
-                - NOT_FOUND when no run has that name.
+                - NOT_FOUND when no run has that resource name.
                   - FAILED_PRECONDITION when `plan_digest` is not the run's plan, or the
                     run is not PLANNED.
 
@@ -4072,7 +4115,7 @@ paths:
                 An apply already changing the environment stops at the next component
                 and ends PARTIAL.
             description: |-
-                - NOT_FOUND when no run has that name.
+                - NOT_FOUND when no run has that resource name.
                   - FAILED_PRECONDITION when the run has finished applying.
 
                 Scope: `run:write`
@@ -4165,7 +4208,7 @@ paths:
         get:
             summary: GetJob returns a job, with why it is waiting when it is.
             description: |-
-                - NOT_FOUND when no job has that name.
+                - NOT_FOUND when no job has that resource name.
 
                 Scope: `agent:read`
             operationId: JobAPI_GetJob
@@ -4203,7 +4246,7 @@ paths:
                 CancelJob asks for a job to stop. A queued job is cancelled at once; a
                 running one learns it on its next lease renewal.
             description: |-
-                - NOT_FOUND when no job has that name.
+                - NOT_FOUND when no job has that resource name.
 
                 Scope: `agent:write`
             operationId: JobAPI_CancelJob
@@ -4248,7 +4291,7 @@ paths:
                 running job. `complete` is set once the job has finished and nothing
                 more will be written.
             description: |-
-                - NOT_FOUND when no job has that name.
+                - NOT_FOUND when no job has that resource name.
 
                 Scope: `agent:read`
             operationId: JobAPI_GetJobLog
@@ -4301,7 +4344,7 @@ paths:
                 `stringData`, a Terraform value declared `sensitive`. A failed plan's
                 diff holds its errors, every one it found.
             description: |-
-                - NOT_FOUND when no run has that name.
+                - NOT_FOUND when no run has that resource name.
                   - FAILED_PRECONDITION until the plan has finished.
 
                 Scope: `run:read`
@@ -4333,16 +4376,16 @@ paths:
     /v1/projects/{project}/rename:
         post:
             summary: |-
-                RenameProject gives a project a new id. Its `uid` and everything in it
-                stay the same. Afterwards the old name is not found, and a new project
-                may take the old id.
+                RenameProject gives a project a new name. Its `uid` and everything in it
+                stay the same. Afterwards the old resource name is not found, and a new
+                project may take the old name.
             description: |-
                 A Terraform workspace on Admiral's hosted state is named
                 `<project>_<environment>_<component>`, so a `cloud` block that names the
-                old id stops resolving too. Name the workspace `<environment uid>_<component>`,
+                old name stops resolving too. Name the workspace `<environment uid>_<component>`,
                 such as `env-01je3n6r1k8w_web`, to keep it working across renames.
 
-                  - ALREADY_EXISTS when another project has the new id.
+                  - ALREADY_EXISTS when another project has the new name.
                   - ABORTED when `etag` is set and the project changed since it was read.
 
                 Scope: `project:write`
@@ -4396,9 +4439,11 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `issuer_id`, the
-                    service accounts that trust that issuer, and `agent_id`, the one that
-                    agent runs as. Both take a uid.
+                    An AIP-160 filter expression. Filterable fields are `resource_name`,
+                    `name`, `issuer_id`, the service accounts that trust that issuer, and
+                    `agent_id`, the one that agent runs as. `resource_name` takes the full
+                    resource name and `name` the short name; `issuer_id` and `agent_id` take
+                    a uid.
 
                     Example: `issuer_id = "iss-4m8q2x7k1p9c"`
 
@@ -4412,12 +4457,12 @@ paths:
         post:
             summary: |-
                 CreateServiceAccount makes a service account that runs no agent, with the
-                id given in `service_account_id`, which signs in with a token from
+                name given in `service_account.name`, which signs in with a token from
                 `issuer_id` carrying `subject`. For GitHub Actions the subject names the
                 repository and the ref or environment, so a run from anywhere else cannot
                 sign in as it.
             description: |-
-                - ALREADY_EXISTS when another service account has that id, or trusts
+                - ALREADY_EXISTS when another service account has that name, or trusts
                     the same issuer and subject.
 
                 Scope: `serviceaccount:write`
@@ -4434,21 +4479,12 @@ paths:
             parameters:
                 - name: service_account
                   description: |-
-                    The service account to create: `issuer_id` and `subject`, and optionally
-                    `display_name`. Output-only fields and `name` are ignored.
+                    The service account to create: `name`, `issuer_id` and `subject`, and
+                    optionally `display_name`. Output-only fields and `resource_name` are ignored.
                   in: body
                   required: true
                   schema:
                     $ref: '#/definitions/v1ServiceAccount'
-                - name: service_account_id
-                  description: |-
-                    The new service account's id, the last segment of its name. Lowercase
-                    letters, digits and hyphens, starting with a letter and ending with a
-                    letter or digit, 1 to 63 characters. It may not have the shape of a uid
-                    (`sa-` and twelve characters).
-                  in: query
-                  required: true
-                  type: string
                 - name: request_id
                   description: |-
                     A UUID the client generates once per create and sends again on every
@@ -4463,10 +4499,10 @@ paths:
     /v1/serviceAccounts/{serviceAccount}:
         get:
             summary: |-
-                GetServiceAccount returns a service account by name, and the issuer and
-                subject it signs in with once known.
+                GetServiceAccount returns a service account by resource name, and the
+                issuer and subject it signs in with once known.
             description: |-
-                - NOT_FOUND when no service account has that name.
+                - NOT_FOUND when no service account has that resource name.
 
                 Scope: `serviceaccount:read`
             operationId: ServiceAccountAPI_GetServiceAccount
@@ -4523,11 +4559,12 @@ paths:
     /v1/serviceAccounts/{serviceAccount}/rename:
         post:
             summary: |-
-                RenameServiceAccount gives a service account a new id. Its `uid`, roles,
-                keys and the issuer and subject it trusts stay the same. Afterwards the
-                old name is not found, and a new service account may take the old id.
+                RenameServiceAccount gives a service account a new name. Its `uid`,
+                roles, keys and the issuer and subject it trusts stay the same.
+                Afterwards the old resource name is not found, and a new service account
+                may take the old name.
             description: |-
-                - ALREADY_EXISTS when another service account has the new id.
+                - ALREADY_EXISTS when another service account has the new name.
                   - ABORTED when `etag` is set and the service account changed since it
                     was read.
 
@@ -4558,7 +4595,7 @@ paths:
         get:
             summary: |-
                 ListSources pages through an organization's sources, every status
-                included, ordered by id.
+                included, ordered by name.
             description: 'Scope: `source:read`'
             operationId: SourceAPI_ListSources
             responses:
@@ -4586,9 +4623,10 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `name`,
-                    `display_name`, `kind`, `trigger`, `status`, `connection_id` and
-                    `credential_id`.
+                    An AIP-160 filter expression. Filterable fields are `resource_name`,
+                    `name`, `display_name`, `kind`, `trigger`, `status`, `connection_id` and
+                    `credential_id`. `resource_name` takes the full resource name and `name`
+                    the short name, as in `name = "bitnami"`.
 
                     Example: `trigger = PUSH AND status = READY`
 
@@ -4601,7 +4639,7 @@ paths:
                 - SourceAPI
         post:
             summary: |-
-                CreateSource records a source, with the id given in `source_id`.
+                CreateSource records a source, with the name given in `source.name`.
                 Creating a source is the approval: it
                 chooses the location, the grant and `allows`, and nothing that comes in
                 through the source is approved a second time.
@@ -4630,7 +4668,7 @@ paths:
                     must exist in this organization and allow the location's host.
                     FAILED_PRECONDITION when it does not.
 
-                ALREADY_EXISTS when the organization has a source with that id.
+                ALREADY_EXISTS when the organization has a source with that name.
 
                 Scope: `source:write`
             operationId: SourceAPI_CreateSource
@@ -4648,20 +4686,11 @@ paths:
                   description: |-
                     The source to create: `kind`, `location`, at most one grant, `trigger`,
                     `allows`, and `settings` where the kind and trigger need them.
-                    Output-only fields and `name` are ignored.
+                    `name` is required. Output-only fields and `resource_name` are ignored.
                   in: body
                   required: true
                   schema:
                     $ref: '#/definitions/sourceV1Source'
-                - name: source_id
-                  description: |-
-                    The new source's id, the last segment of its name. Lowercase letters,
-                    digits and hyphens, starting with a letter and ending with a letter or
-                    digit, 1 to 63 characters. It may not have the shape of a uid (`src-`
-                    and twelve characters).
-                  in: query
-                  required: true
-                  type: string
                 - name: request_id
                   description: |-
                     A UUID the client generates once per create and sends again on every
@@ -4675,9 +4704,9 @@ paths:
                 - SourceAPI
     /v1/sources/{source}:
         get:
-            summary: GetSource returns one source by name.
+            summary: GetSource returns one source by resource name.
             description: |-
-                - NOT_FOUND when no source has that name.
+                - NOT_FOUND when no source has that resource name.
 
                 Scope: `source:read`
             operationId: SourceAPI_GetSource
@@ -4738,7 +4767,7 @@ paths:
                 name, the description, the grant, the trigger, `allows` and the
                 settings. The kind and the location are immutable: a component's origin
                 and every version's provenance name the source, so a source always
-                means one location. Another location is another source. The id changes
+                means one location. Another location is another source. The name changes
                 with RenameSource.
             description: |-
                 Updating a source needs permission to create sources, and permission to
@@ -4770,7 +4799,8 @@ paths:
                   type: string
                 - name: source
                   description: |-
-                    The source with updated fields. Its `name` identifies the source, and
+                    The source with updated fields. Its `resource_name` identifies the
+                    source, and
                     only the fields named in `update_mask` are applied. Its `etag`, when
                     set, must match the source's current one.
                   in: body
@@ -4778,6 +4808,14 @@ paths:
                   schema:
                     type: object
                     properties:
+                        name:
+                            type: string
+                            description: |-
+                                The name, such as `bitnami`. Unique among the organization's sources,
+                                set on create and changed only by RenameSource. Lowercase letters, digits
+                                and hyphens, starting with a letter and ending with a letter or digit, 1 to
+                                63 characters. It may not have the shape of a uid (`src-` and twelve
+                                characters).
                         uid:
                             type: string
                             description: |-
@@ -4788,7 +4826,7 @@ paths:
                             type: string
                             description: |-
                                 A label for people, such as "Bitnami charts". Optional; clients show the
-                                id when it is unset.
+                                name when it is unset.
                         description:
                             type: string
                         kind:
@@ -4865,9 +4903,12 @@ paths:
                             format: date-time
                             readOnly: true
                     description: |-
-                        The source with updated fields. Its `name` identifies the source, and
+                        The source with updated fields. Its `resource_name` identifies the
+                        source, and
                         only the fields named in `update_mask` are applied. Its `etag`, when
                         set, must match the source's current one.
+                    required:
+                        - name
             tags:
                 - SourceAPI
     /v1/sources/{source}/artifacts:
@@ -4883,7 +4924,7 @@ paths:
                 `refreshed_at` is unset. Either way the list is bounded by the name
                 patterns in `allows`; what the upstream has beyond them is not shown.
             description: |-
-                It takes the source's `name`, not a `parent`, because an artifact is not
+                It takes the source's `resource_name`, not a `parent`, because an artifact is not
                 a resource of its own.
 
                 Scope: `source:read`
@@ -4916,14 +4957,14 @@ paths:
     /v1/sources/{source}/rename:
         post:
             summary: |-
-                RenameSource gives a source a new id. Its `uid`, its location and
-                everything that came through it stay the same. Afterwards the old name
-                is not found, and a new source may take the old id.
+                RenameSource gives a source a new name. Its `uid`, its location and
+                everything that came through it stay the same. Afterwards the old
+                resource name is not found, and a new source may take the old name.
             description: |-
                 Renaming a source needs permission to create sources; PERMISSION_DENIED
                 otherwise.
 
-                  - ALREADY_EXISTS when another source has the new id.
+                  - ALREADY_EXISTS when another source has the new name.
                   - ABORTED when `etag` is set and the source changed since it was read.
 
                 Scope: `source:write`
@@ -4959,7 +5000,7 @@ paths:
                 is ordered when the protocol orders it, a tag or a registry version; a
                 branch is a moving head and carries the commit it points at.
             description: |-
-                It takes the source's `name`, not a `parent`, because a version at a
+                It takes the source's `resource_name`, not a `parent`, because a version at a
                 source is not a resource of its own.
 
                 Only the versions `allows` permits are listed: an entry with a version
@@ -5070,9 +5111,9 @@ paths:
                 - UserAPI
     /v1/users/{user}:
         get:
-            summary: GetUser returns a user's profile by name.
+            summary: GetUser returns a user's profile by resource name.
             description: |-
-                - NOT_FOUND when no member of the caller's organization has that name.
+                - NOT_FOUND when no member of the caller's organization has that resource name.
 
                 Scope: `user:read`
             operationId: UserAPI_GetUser
@@ -5131,8 +5172,10 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `name` and `status`
-                    (`ACTIVE` or `REVOKED`).
+                    An AIP-160 filter expression. Filterable fields are `resource_name`,
+                    `name` and `status` (`ACTIVE` or `REVOKED`). `resource_name` takes the
+                    full resource name, with `-` for the parent, and `name` the short name,
+                    as in `name = "ci-deploy"`.
 
                     Example: `status = ACTIVE`
 
@@ -5145,12 +5188,12 @@ paths:
                 - ApiKeyAPI
         post:
             summary: |-
-                CreateApiKey creates an API key for the caller, with the id given in
-                `api_key_id`. The response includes the raw secret, which is shown
+                CreateApiKey creates an API key for the caller, with the name given in
+                `api_key.name`. The response includes the raw secret, which is shown
                 exactly once and cannot be retrieved again.
             description: |-
                 - ALREADY_EXISTS when the caller already has an active, unexpired key
-                    with that id.
+                    with that name.
                   - PERMISSION_DENIED when `parent` is not the caller.
 
                 Scope: `apikey:write`
@@ -5171,31 +5214,22 @@ paths:
                   type: string
                 - name: api_key
                   description: |-
-                    The key to create: `scopes`, and optionally `display_name` and
-                    `expires_at`. Output-only fields and `name` are ignored.
+                    The key to create: `name` and `scopes`, and optionally `display_name` and
+                    `expires_at`. Output-only fields and `resource_name` are ignored.
                   in: body
                   required: true
                   schema:
                     $ref: '#/definitions/v1ApiKey'
-                - name: api_key_id
-                  description: |-
-                    The new key's id, the last segment of its name. Lowercase letters,
-                    digits and hyphens, starting with a letter and ending with a letter or
-                    digit, 1 to 63 characters. It may not have the shape of a uid (`key-` and
-                    twelve characters).
-                  in: query
-                  required: true
-                  type: string
             tags:
                 - ApiKeyAPI
     /v1/users/{user}/apiKeys/{apiKey}:
         get:
             summary: |-
-                GetApiKey returns an API key by name. Returns metadata only. The key
+                GetApiKey returns an API key by resource name. Returns metadata only. The key
                 secret is never included.
             description: |-
-                - NOT_FOUND when the caller has no key with that name.
-                  - PERMISSION_DENIED when the name's user is not the caller.
+                - NOT_FOUND when the caller has no key with that resource name.
+                  - PERMISSION_DENIED when the resource name's user is not the caller.
 
                 Scope: `apikey:read`
             operationId: ApiKeyAPI_GetApiKey
@@ -5223,7 +5257,7 @@ paths:
             summary: |-
                 UpdateApiKey changes the fields named in `update_mask`. Only active keys
                 can be updated. The secret and expiration are fixed at creation, and a
-                key's id is changed with RenameApiKey, not here.
+                key's name is changed with RenameApiKey, not here.
             description: |-
                 - INVALID_ARGUMENT when the mask names a field that can't be updated.
                   - FAILED_PRECONDITION when the key is revoked.
@@ -5251,7 +5285,7 @@ paths:
                   type: string
                 - name: api_key
                   description: |-
-                    The key with updated fields. Its `name` identifies the key, and only the
+                    The key with updated fields. Its `resource_name` identifies the key, and only the
                     fields named in `update_mask` are applied. Its `etag`, when set, must
                     match the key's current one.
                   in: body
@@ -5259,6 +5293,14 @@ paths:
                   schema:
                     type: object
                     properties:
+                        name:
+                            type: string
+                            description: |-
+                                The name, such as `ci-deploy`. Unique among the binding's keys that can
+                                still authenticate, set on create and changed only by RenameApiKey.
+                                Lowercase letters, digits and hyphens, starting with a letter and ending
+                                with a letter or digit, 1 to 63 characters. It may not have the shape of a
+                                uid (`key-` and twelve characters).
                         uid:
                             type: string
                             description: |-
@@ -5268,8 +5310,8 @@ paths:
                         display_name:
                             type: string
                             description: |-
-                                A label for people, such as "CI deploy". Optional; clients show the id
-                                when it is unset.
+                                A label for people, such as "CI deploy". Optional; clients show the
+                                name when it is unset.
                         scopes:
                             type: array
                             items:
@@ -5313,20 +5355,22 @@ paths:
                             format: date-time
                             readOnly: true
                     description: |-
-                        The key with updated fields. Its `name` identifies the key, and only the
+                        The key with updated fields. Its `resource_name` identifies the key, and only the
                         fields named in `update_mask` are applied. Its `etag`, when set, must
                         match the key's current one.
+                    required:
+                        - name
             tags:
                 - ApiKeyAPI
     /v1/users/{user}/apiKeys/{apiKey}/rename:
         post:
             summary: |-
-                RenameApiKey gives an API key a new id. Its `uid`, secret and scopes stay
-                the same. Afterwards the old name is not found, and a new key may take
-                the old id.
+                RenameApiKey gives an API key a new name. Its `uid`, secret and scopes
+                stay the same. Afterwards the old resource name is not found, and a new
+                key may take the old name.
             description: |-
                 - ALREADY_EXISTS when another of the caller's active, unexpired keys
-                    has the new id.
+                    has the new name.
                   - ABORTED when `etag` is set and the key changed since it was read.
 
                 Scope: `apikey:write`
@@ -5363,7 +5407,7 @@ paths:
                 immediately unusable and cannot be restored. Revoking a revoked key
                 succeeds and changes nothing.
             description: |-
-                - NOT_FOUND when the caller has no key with that name.
+                - NOT_FOUND when the caller has no key with that resource name.
 
                 Scope: `apikey:write`
             operationId: ApiKeyAPI_RevokeApiKey
@@ -5405,17 +5449,17 @@ definitions:
     AgentAPIRenameAgentBody:
         type: object
         properties:
-            agent_id:
+            new_name:
                 type: string
-                description: The new id, under the same rules as CreateAgent's `agent_id`.
+                description: The new name, under the same rules as the agent's `name`.
             etag:
                 type: string
                 description: |-
                     When set, the rename is refused unless it matches the agent's current
                     etag.
-        description: RenameAgentRequest gives an agent a new id.
+        description: RenameAgentRequest gives an agent a new name.
         required:
-            - agent_id
+            - new_name
     AgentAPIRevokeAgentUseBody:
         type: object
         properties:
@@ -5601,17 +5645,17 @@ definitions:
     ApiKeyAPIRenameApiKeyBody:
         type: object
         properties:
-            api_key_id:
+            new_name:
                 type: string
-                description: The new id, under the same rules as CreateApiKey's `api_key_id`.
+                description: The new name, under the same rules as the key's `name`.
             etag:
                 type: string
                 description: |-
                     When set, the rename is refused unless it matches the key's current
                     etag.
-        description: RenameApiKeyRequest gives an API key a new id.
+        description: RenameApiKeyRequest gives an API key a new name.
         required:
-            - api_key_id
+            - new_name
     ApiKeyAPIRevokeApiKeyBody:
         type: object
         description: RevokeApiKeyRequest identifies an API key to revoke.
@@ -5633,7 +5677,7 @@ definitions:
                 $ref: '#/definitions/v1ChangeSet'
                 description: |-
                     The change set to open: its title and description. Output-only fields
-                    and `name` are ignored.
+                    and `resource_name` are ignored.
             edits:
                 type: array
                 items:
@@ -5703,17 +5747,17 @@ definitions:
     CredentialAPIRenameCredentialBody:
         type: object
         properties:
-            credential_id:
+            new_name:
                 type: string
-                description: The new id, under the same rules as CreateCredential's `credential_id`.
+                description: The new name, under the same rules as the credential's `name`.
             etag:
                 type: string
                 description: |-
                     When set, the rename is refused unless it matches the credential's
                     current etag.
-        description: RenameCredentialRequest gives a credential a new id.
+        description: RenameCredentialRequest gives a credential a new name.
         required:
-            - credential_id
+            - new_name
     DesiredMode:
         type: string
         enum:
@@ -5731,19 +5775,17 @@ definitions:
     EnvironmentAPIRenameEnvironmentBody:
         type: object
         properties:
-            environment_id:
+            new_name:
                 type: string
-                description: |-
-                    The new id, under the same rules as CreateEnvironment's
-                    `environment_id`.
+                description: The new name, under the same rules as the environment's `name`.
             etag:
                 type: string
                 description: |-
                     When set, the rename is refused unless it matches the environment's
                     current etag.
-        description: RenameEnvironmentRequest gives an environment a new id.
+        description: RenameEnvironmentRequest gives an environment a new name.
         required:
-            - environment_id
+            - new_name
     FindingCode:
         type: string
         enum:
@@ -5849,11 +5891,11 @@ definitions:
     IntegrationAPIConnectIntegrationBody:
         type: object
         properties:
-            connection_id:
+            connection_name:
                 type: string
                 description: |-
-                    The new connection's id, the last segment of its name. Optional; it
-                    defaults to the vendor account's login, lowercased. Lowercase letters,
+                    The new connection's name, the last segment of its resource name.
+                    Optional; it defaults to the vendor account's login, lowercased. Lowercase letters,
                     digits and hyphens, starting and ending with a letter or digit, 1 to 63
                     characters. It may not have the shape of a uid (`int-` and twelve
                     characters).
@@ -5888,36 +5930,33 @@ definitions:
     IntegrationAPIRenameConnectionBody:
         type: object
         properties:
-            connection_id:
+            new_name:
                 type: string
-                description: |-
-                    The new id. Lowercase letters, digits and hyphens, starting and ending
-                    with a letter or digit, 1 to 63 characters. It may not have the shape of
-                    a uid (`int-` and twelve characters).
+                description: The new name, under the same rules as the connection's `name`.
             etag:
                 type: string
                 description: |-
                     When set, the rename is refused unless it matches the connection's
                     current etag.
-        description: RenameConnectionRequest gives a connection a new id.
+        description: RenameConnectionRequest gives a connection a new name.
         required:
-            - connection_id
+            - new_name
     InvitationAPIRevokeInvitationBody:
         type: object
         description: RevokeInvitationRequest names one invitation in the caller's organization.
     IssuerAPIRenameIssuerBody:
         type: object
         properties:
-            issuer_id:
+            new_name:
                 type: string
-                description: The new id, under the same rules as CreateIssuer's `issuer_id`.
+                description: The new name, under the same rules as the issuer's `name`.
             etag:
                 type: string
                 description: |-
                     When set, the rename is refused unless it matches the issuer's current
                     etag.
         required:
-            - issuer_id
+            - new_name
     IssuerAPISetIssuerKeysBody:
         type: object
         properties:
@@ -5952,17 +5991,17 @@ definitions:
     ProjectAPIRenameProjectBody:
         type: object
         properties:
-            project_id:
+            new_name:
                 type: string
-                description: The new id, under the same rules as CreateProject's `project_id`.
+                description: The new name, under the same rules as the project's `name`.
             etag:
                 type: string
                 description: |-
                     When set, the rename is refused unless it matches the project's current
                     etag.
-        description: RenameProjectRequest gives a project a new id.
+        description: RenameProjectRequest gives a project a new name.
         required:
-            - project_id
+            - new_name
     RegistryAPISetComponentOriginBody:
         type: object
         properties:
@@ -6086,35 +6125,33 @@ definitions:
     ServiceAccountAPIRenameServiceAccountBody:
         type: object
         properties:
-            service_account_id:
+            new_name:
                 type: string
-                description: |-
-                    The new id, under the same rules as CreateServiceAccount's
-                    `service_account_id`.
+                description: The new name, under the same rules as the service account's `name`.
             etag:
                 type: string
                 description: |-
                     When set, the rename is refused unless it matches the service account's
                     current etag.
         required:
-            - service_account_id
+            - new_name
     SetIssuerKeysRequestAcceptPending:
         type: object
         description: AcceptPending marks accepting the keys in `pending_key_ids`.
     SourceAPIRenameSourceBody:
         type: object
         properties:
-            source_id:
+            new_name:
                 type: string
-                description: The new id, under the same rules as CreateSource's `source_id`.
+                description: The new name, under the same rules as the source's `name`.
             etag:
                 type: string
                 description: |-
                     When set, the rename is refused unless it matches the source's current
                     etag.
-        description: RenameSourceRequest gives a source a new id.
+        description: RenameSourceRequest gives a source a new name.
         required:
-            - source_id
+            - new_name
     StepFailure:
         type: string
         enum:
@@ -6212,12 +6249,18 @@ definitions:
     organizationV1Organization:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `organizations/{organization}`, such as
+                    `organizations/acme`. Built from the organization's name. Update ignores
+                    it, because it acts on the caller's own organization.
             name:
                 type: string
                 description: |-
-                    The organization's name, `organizations/{organization}`, such as
-                    `organizations/acme`. Unique across Admiral and fixed at creation. Update
-                    ignores it, because it acts on the caller's own organization.
+                    The name, such as `acme`. Unique across Admiral and fixed when the
+                    organization is registered.
+                readOnly: true
             uid:
                 type: string
                 description: '`org-` and twelve base36 characters. Never changes and is never reused.'
@@ -6389,11 +6432,21 @@ definitions:
     sourceV1Source:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `sources/{source}`, such as `sources/bitnami`. Built
+                    from the source's name, so it changes when the source is renamed; refer
+                    to a source by `uid` to keep a reference stable. Identifies the source on
+                    update.
             name:
                 type: string
                 description: |-
-                    The source's name, `sources/{source}`, such as `sources/bitnami`.
-                    Identifies the source on update.
+                    The name, such as `bitnami`. Unique among the organization's sources,
+                    set on create and changed only by RenameSource. Lowercase letters, digits
+                    and hyphens, starting with a letter and ending with a letter or digit, 1 to
+                    63 characters. It may not have the shape of a uid (`src-` and twelve
+                    characters).
             uid:
                 type: string
                 description: |-
@@ -6404,7 +6457,7 @@ definitions:
                 type: string
                 description: |-
                     A label for people, such as "Bitnami charts". Optional; clients show the
-                    id when it is unset.
+                    name when it is unset.
             description:
                 type: string
             kind:
@@ -6480,6 +6533,8 @@ definitions:
                 type: string
                 format: date-time
                 readOnly: true
+        required:
+            - name
     v1AcceptRunResponse:
         type: object
         properties:
@@ -6521,11 +6576,21 @@ definitions:
     v1Agent:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `agents/{agent}`, such as `agents/k8s-prod`. Built
+                    from the agent's name, so it changes when the agent is renamed; refer to
+                    an agent by `uid` to keep a reference stable. Identifies the agent on
+                    update.
             name:
                 type: string
                 description: |-
-                    The agent's name, `agents/{agent}`, such as `agents/k8s-prod`.
-                    Identifies the agent on update.
+                    The name, such as `k8s-prod`. Unique among the organization's agents,
+                    set on create and changed only by RenameAgent. Its service account takes
+                    the same name. Lowercase letters, digits and hyphens, starting with a
+                    letter and ending with a letter or digit, 1 to 63 characters. It may not
+                    have the shape of a uid (`agt-` and twelve characters).
             uid:
                 type: string
                 description: |-
@@ -6536,7 +6601,7 @@ definitions:
                 type: string
                 description: |-
                     A label for people, such as "Production cluster". Optional; clients show
-                    the id when it is unset.
+                    the name when it is unset.
             kind:
                 $ref: '#/definitions/v1AgentKind'
             settings:
@@ -6579,6 +6644,8 @@ definitions:
                 type: string
                 format: date-time
                 readOnly: true
+        required:
+            - name
     v1AgentAssignment:
         type: object
         properties:
@@ -6706,11 +6773,21 @@ definitions:
     v1ApiKey:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, such as `users/usr-01j9t5b6c3h1/apiKeys/ci-deploy`.
+                    Its parent says whose key it is. Built from the names of the key and its
+                    parent, so it changes when either is renamed; refer to a key by `uid` to
+                    keep a reference stable. Identifies the key on update.
             name:
                 type: string
                 description: |-
-                    The key's name, such as `users/usr-01j9t5b6c3h1/apiKeys/ci-deploy`. Its
-                    parent says whose key it is. Identifies the key on update.
+                    The name, such as `ci-deploy`. Unique among the binding's keys that can
+                    still authenticate, set on create and changed only by RenameApiKey.
+                    Lowercase letters, digits and hyphens, starting with a letter and ending
+                    with a letter or digit, 1 to 63 characters. It may not have the shape of a
+                    uid (`key-` and twelve characters).
             uid:
                 type: string
                 description: |-
@@ -6720,8 +6797,8 @@ definitions:
             display_name:
                 type: string
                 description: |-
-                    A label for people, such as "CI deploy". Optional; clients show the id
-                    when it is unset.
+                    A label for people, such as "CI deploy". Optional; clients show the
+                    name when it is unset.
             scopes:
                 type: array
                 items:
@@ -6767,6 +6844,8 @@ definitions:
         description: |-
             ApiKey is one of the caller's own API keys. The secret itself is returned
             once, by CreateApiKey, and never again.
+        required:
+            - name
     v1ApiKeyStatus:
         type: string
         enum:
@@ -6943,16 +7022,16 @@ definitions:
     v1ChangeSet:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
                 description: |-
-                    The change set's name, such as
+                    The change set's resource name, such as
                     `projects/payments-api/environments/prod/changesets/cs-01jg7m3k2x9q`.
                     Identifies the change set on update.
             uid:
                 type: string
                 description: |-
-                    `cs-` and twelve base36 characters, the last segment of `name`. Never
+                    `cs-` and twelve base36 characters, the last segment of `resource_name`. Never
                     changes and is never reused.
                 readOnly: true
             project_id:
@@ -7078,13 +7157,20 @@ definitions:
     v1Component:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
                 description: |-
-                    The component's name, `components/{component}`, such as
+                    The resource name, `components/{component}`, such as
                     `components/cloud-sql`. Set by the publish or import that creates the
                     component, and never changed. Renaming a component means publishing
                     under the new name and deprecating the old one with it as the successor.
+            name:
+                type: string
+                description: |-
+                    The name, such as `cloud-sql`: the last segment of `resource_name`.
+                    Unique among the organization's components, taken from the publish or
+                    import that creates the component, and never changed.
+                readOnly: true
             uid:
                 type: string
                 description: |-
@@ -7383,13 +7469,23 @@ definitions:
     v1Connection:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name,
+                    `integrations/{integration}/connections/{connection}`, such as
+                    `integrations/github/connections/acme`. Built from the names of the
+                    connection and its integration, so it changes when the connection is
+                    renamed; refer to it by `uid` to keep a reference stable.
             name:
                 type: string
                 description: |-
-                    The connection's name,
-                    `integrations/{integration}/connections/{connection}`, such as
-                    `integrations/github/connections/acme`. The id defaults to the vendor
-                    account's login, so it may start with a digit.
+                    The name, such as `acme`. Unique among the organization's connections to
+                    the integration, set when the connection is made and changed only by
+                    RenameConnection. It defaults to the vendor account's login, lowercased,
+                    so it may start with a digit. Lowercase letters, digits and hyphens,
+                    starting and ending with a letter or digit, 1 to 63 characters. It may
+                    not have the shape of a uid (`int-` and twelve characters).
             uid:
                 type: string
                 description: |-
@@ -7538,19 +7634,12 @@ definitions:
     v1CreateAgentRequest:
         type: object
         properties:
-            agent_id:
-                type: string
-                description: |-
-                    The new agent's id, the last segment of its name. Lowercase letters,
-                    digits and hyphens, starting with a letter and ending with a letter or
-                    digit, 1 to 63 characters. It may not have the shape of a uid
-                    (`agt-` and twelve characters).
             agent:
                 $ref: '#/definitions/v1Agent'
                 description: |-
-                    The agent to create: `kind`, and optionally `display_name`, `settings`,
-                    `approval` and `allowed_component_ids`. Output-only fields and `name`
-                    are ignored.
+                    The agent to create: `name` and `kind`, and optionally `display_name`,
+                    `settings`, `approval` and `allowed_component_ids`. Output-only fields
+                    and `resource_name` are ignored.
             grants:
                 type: array
                 items:
@@ -7560,7 +7649,6 @@ definitions:
                     Who may use it. Absent grants the organization when this is its first
                     agent, and nobody otherwise.
         required:
-            - agent_id
             - agent
     v1CreateAgentResponse:
         type: object
@@ -7658,11 +7746,21 @@ definitions:
     v1Credential:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `credentials/{credential}`, such as
+                    `credentials/ghcr-read`. Built from the credential's name, so it changes
+                    when the credential is renamed; refer to a credential by `uid` to keep a
+                    reference stable. Identifies the credential on update.
             name:
                 type: string
                 description: |-
-                    The credential's name, `credentials/{credential}`, such as
-                    `credentials/ghcr-read`. Identifies the credential on update.
+                    The name, such as `ghcr-read`. Unique among the organization's
+                    credentials, set on create and changed only by RenameCredential.
+                    Lowercase letters, digits and hyphens, starting with a letter and ending
+                    with a letter or digit, 1 to 63 characters. It may not have the shape of a
+                    uid (`cred-` and twelve characters).
             uid:
                 type: string
                 description: |-
@@ -7672,8 +7770,8 @@ definitions:
             display_name:
                 type: string
                 description: |-
-                    A label for people, such as "GHCR read". Optional; clients show the id
-                    when it is unset.
+                    A label for people, such as "GHCR read". Optional; clients show the
+                    name when it is unset.
             description:
                 type: string
             labels:
@@ -7726,6 +7824,8 @@ definitions:
         description: |-
             Credential is a registered credential's metadata. The secret is set
             through `auth_config` and never read back; responses carry it empty.
+        required:
+            - name
     v1CredentialType:
         type: string
         enum:
@@ -8022,12 +8122,22 @@ definitions:
     v1Environment:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `projects/{project}/environments/{environment}`, such
+                    as `projects/payments-api/environments/dev`. Built from the names of the
+                    environment and its project, so it changes when either is renamed; refer
+                    to an environment by `uid` to keep a reference stable. Identifies the
+                    environment on update.
             name:
                 type: string
                 description: |-
-                    The environment's name, `projects/{project}/environments/{environment}`,
-                    such as `projects/payments-api/environments/dev`. Identifies the
-                    environment on update.
+                    The name, such as `dev`. Unique among the project's environments, so two
+                    projects may each have a `prod`. Set on create and changed only by
+                    RenameEnvironment. Lowercase letters, digits and hyphens, starting with
+                    a letter and ending with a letter or digit, 1 to 63 characters. It may
+                    not have the shape of a uid (`env-` and twelve characters).
             uid:
                 type: string
                 description: |-
@@ -8041,8 +8151,8 @@ definitions:
             display_name:
                 type: string
                 description: |-
-                    A label for people, such as "Production". Optional; clients show the id
-                    when it is unset.
+                    A label for people, such as "Production". Optional; clients show the
+                    name when it is unset.
             description:
                 type: string
                 description: |-
@@ -8136,17 +8246,27 @@ definitions:
         description: |-
             Environment is a named place a project deploys to (dev, staging,
             prod).
+        required:
+            - name
     v1EnvironmentComponent:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name,
+                    `projects/{project}/environments/{environment}/components/{component}`,
+                    such as `projects/payments-api/environments/dev/components/web`. Built
+                    from the names of the component, its environment and its project, so it
+                    changes when the environment or the project is renamed; refer to the
+                    environment by `environment_id` to keep a reference stable.
             name:
                 type: string
                 description: |-
-                    The component's name,
-                    `projects/{project}/environments/{environment}/components/{component}`,
-                    such as `projects/payments-api/environments/dev/components/web`. The last
-                    segment is the component's name in the environment, the one a change set
-                    edit names.
+                    The name, such as `web`. Unique among the environment's components, and
+                    the one a change set edit names. Set by the change set that added the
+                    component.
+                readOnly: true
             environment_id:
                 type: string
                 description: The uid of the environment it is live in.
@@ -8681,7 +8801,7 @@ definitions:
     v1ImportComponentRequest:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
                 description: |-
                     The component to create or bump, `components/{component}`. Required on
@@ -8699,7 +8819,7 @@ definitions:
                     The artifact in the source: a chart name, `name/provider`, a name under
                     an OCI namespace, or a path in a git repository. Optional. On a bump the
                     component's origin names it. On a create, empty means the component's
-                    name (the last segment of `name`) for a Helm
+                    name (the last segment of `resource_name`) for a Helm
                     repository, an OCI registry or a Terraform registry, and the repository
                     root for a git source.
             version:
@@ -8739,7 +8859,7 @@ definitions:
             ImportComponentRequest names the component, the source and the version to
             import.
         required:
-            - name
+            - resource_name
             - version
     v1ImportComponentResponse:
         type: object
@@ -8822,11 +8942,15 @@ definitions:
     v1Integration:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
                 description: |-
-                    The integration's name, `integrations/{integration}`, such as
+                    The resource name, `integrations/{integration}`, such as
                     `integrations/github`.
+            name:
+                type: string
+                description: The name, such as `github`. Admiral sets it; it never changes.
+                readOnly: true
             display_name:
                 type: string
                 description: A label for people, such as "GitHub".
@@ -8841,9 +8965,9 @@ definitions:
     v1Invitation:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
-                description: The invitation's name, `invitations/{invitation}`. Set by the server.
+                description: The invitation's resource name, `invitations/{invitation}`. Set by the server.
             uid:
                 type: string
                 description: '`inv-` and twelve base36 characters. Never changes and is never reused.'
@@ -8911,11 +9035,21 @@ definitions:
     v1Issuer:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `issuers/{issuer}`, such as `issuers/github-actions`.
+                    Built from the issuer's name, so it changes when the issuer is renamed;
+                    refer to it by `uid` to keep a reference stable.
             name:
                 type: string
                 description: |-
-                    The issuer's name, `issuers/{issuer}`, such as `issuers/github-actions`.
-                    One made at enrollment takes the id of the agent that enrolled it.
+                    The name, such as `github-actions`. Unique among the organization's
+                    issuers, set on create and changed only by RenameIssuer. One made at
+                    enrollment takes the name of the agent that enrolled it. Lowercase letters,
+                    digits and hyphens, starting with a letter and ending with a letter or
+                    digit, 1 to 63 characters. It may not have the shape of a uid (`iss-` and
+                    twelve characters).
             uid:
                 type: string
                 description: |-
@@ -8926,7 +9060,7 @@ definitions:
                 type: string
                 description: |-
                     A label for people, such as "GitHub Actions". Optional; clients show the
-                    id when it is unset.
+                    name when it is unset.
             iss:
                 type: string
                 description: |-
@@ -8974,6 +9108,8 @@ definitions:
             Issuer is a set of keys Admiral accepts tokens from. A token must carry
             this `iss`, be issued for Admiral as its audience, and verify against the
             issuer's keys.
+        required:
+            - name
     v1IssuerKeys:
         type: object
         properties:
@@ -8998,10 +9134,10 @@ definitions:
     v1Job:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
                 description: |-
-                    The job's name: under its run for a plan or apply,
+                    The job's resource name: under its run for a plan or apply,
                     `projects/{project}/environments/{environment}/runs/{run}/jobs/{job}`,
                     and under its agent for a probe, `agents/{agent}/jobs/{job}`. The job
                     segment is its `uid`.
@@ -9747,9 +9883,9 @@ definitions:
     v1Prepare:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
-                description: The revision's name followed by `/prepare`.
+                description: The revision's resource name followed by `/prepare`.
             revision:
                 type: integer
                 format: int32
@@ -9816,6 +9952,7 @@ definitions:
                 description: The uid of the credential presented, `cred-`.
             name:
                 type: string
+                description: The credential's name when it was presented, such as `ghcr-read`.
             hosts:
                 type: array
                 items:
@@ -9838,11 +9975,21 @@ definitions:
     v1Project:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `projects/{project}`, such as `projects/payments-api`.
+                    Built from the project's name, so it changes when the project is
+                    renamed; refer to a project by `uid` to keep a reference stable.
+                    Identifies the project on update.
             name:
                 type: string
                 description: |-
-                    The project's name, `projects/{project}`, such as
-                    `projects/payments-api`. Identifies the project on update.
+                    The name, such as `payments-api`. Unique among the organization's
+                    projects, set on create and changed only by RenameProject. Lowercase
+                    letters, digits and hyphens, starting with a letter and ending with a
+                    letter or digit, 1 to 63 characters. It may not have the shape of a uid
+                    (`prj-` and twelve characters).
             uid:
                 type: string
                 description: |-
@@ -9853,7 +10000,7 @@ definitions:
                 type: string
                 description: |-
                     A label for people, such as "Payments API". Optional; clients show the
-                    id when it is unset.
+                    name when it is unset.
             description:
                 type: string
                 description: |-
@@ -9889,6 +10036,8 @@ definitions:
         description: |-
             Project represents a deployable unit within an organization. A project
             groups environments.
+        required:
+            - name
     v1Provenance:
         type: object
         properties:
@@ -9974,7 +10123,7 @@ definitions:
     v1PublishComponentRequest:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
                 description: |-
                     The component to publish under, `components/{component}`, such as
@@ -10014,7 +10163,7 @@ definitions:
                 description: 'The bundle: a gzipped tar of the component root. At most 64 MiB.'
         description: PublishComponentRequest carries what is being published and the bytes.
         required:
-            - name
+            - resource_name
             - bundle
     v1PublishComponentResponse:
         type: object
@@ -10049,10 +10198,10 @@ definitions:
     v1RegistryRef:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
                 description: |-
-                    The registry component's name, `components/{component}`, such as
+                    The registry component's resource name, `components/{component}`, such as
                     `components/cloud-sql`. The component may be named by its uid.
             reference:
                 type: string
@@ -10062,7 +10211,7 @@ definitions:
             resolved when the edit is made; the change set keeps the digest and the
             reference as given (VersionRef).
         required:
-            - name
+            - resource_name
             - reference
     v1RemoveComponent:
         type: object
@@ -10253,10 +10402,10 @@ definitions:
     v1Revision:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
                 description: |-
-                    The revision's name, ending in its number, such as
+                    The revision's resource name, ending in its number, such as
                     `projects/payments-api/environments/prod/changesets/cs-01jg7m3k2x9q/revisions/2`.
                     The `uid` in place of the number names the same revision.
             uid:
@@ -10312,14 +10461,15 @@ definitions:
     v1Run:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
                 description: |-
-                    The run's name,
+                    The resource name,
                     `projects/{project}/environments/{environment}/runs/{run}`, such as
                     `projects/payments-api/environments/dev/runs/run-01jh2c8v5n4r`. The last
                     segment is the run's uid, and the others carry the project's and the
-                    environment's current ids.
+                    environment's current names, so it changes when either is renamed; refer
+                    to a run by `uid` to keep a reference stable.
             uid:
                 type: string
                 description: |-
@@ -10504,12 +10654,22 @@ definitions:
     v1ServiceAccount:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `serviceAccounts/{service_account}`, such as
+                    `serviceAccounts/ci-deployer`. Built from the service account's name, so
+                    it changes when the service account is renamed; refer to it by `uid` to
+                    keep a reference stable.
             name:
                 type: string
                 description: |-
-                    The service account's name, `serviceAccounts/{service_account}`, such as
-                    `serviceAccounts/ci-deployer`. An agent's takes the agent's id when it is
-                    made.
+                    The name, such as `ci-deployer`. Unique among the organization's service
+                    accounts, set on create and changed only by RenameServiceAccount. An
+                    agent's takes the agent's name when it is made. Lowercase letters, digits
+                    and hyphens, starting with a letter and ending with a letter or digit, 1 to
+                    63 characters. It may not have the shape of a uid (`sa-` and twelve
+                    characters).
             uid:
                 type: string
                 description: |-
@@ -10520,8 +10680,8 @@ definitions:
             display_name:
                 type: string
                 description: |-
-                    A label for people, such as "CI deployer". Optional; clients show the id
-                    when it is unset.
+                    A label for people, such as "CI deployer". Optional; clients show the
+                    name when it is unset.
             subject:
                 type: string
                 description: |-
@@ -10563,6 +10723,8 @@ definitions:
             it signs in with a token from that issuer carrying that subject, matched
             exactly; the exact match is what secures a shared issuer, which anyone can
             get a token from.
+        required:
+            - name
     v1SetComponentOriginResponse:
         type: object
         properties:
@@ -10843,11 +11005,18 @@ definitions:
     v1Tag:
         type: object
         properties:
+            resource_name:
+                type: string
+                description: |-
+                    The resource name, `components/{component}/tags/{tag}`, such as
+                    `components/cloud-sql/tags/v1.2.0`.
             name:
                 type: string
                 description: |-
-                    The tag's name, `components/{component}/tags/{tag}`. The last segment is
-                    what is written after the colon in `cloud-sql:v1.2.0`.
+                    The name, such as `v1.2.0` or `latest`: what is written after the colon
+                    in `cloud-sql:v1.2.0`. Set by SetTag and never changed; a tag moves, it
+                    is not renamed.
+                readOnly: true
             digest:
                 type: string
                 description: The version it names, as `sha256:<hex>`.
@@ -11049,9 +11218,9 @@ definitions:
     v1User:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
-                description: The user's name, `users/{user}`, such as `users/usr-01j9t5b6c3h1`.
+                description: The user's resource name, `users/{user}`, such as `users/usr-01j9t5b6c3h1`.
             uid:
                 type: string
                 description: '`usr-` and twelve base36 characters. Never changes and is never reused.'
@@ -11166,9 +11335,7 @@ definitions:
                     type: object
                     $ref: '#/definitions/v1PathSegment'
                 description: The keys from the root to the value.
-        description: |-
-            GetEnvironmentComponentValuesRequest names one live component.
-            ValuePath is the path to one value in a component's values, key by key.
+        description: ValuePath is the path to one value in a component's values, key by key.
     v1ValueSource:
         type: object
         properties:
@@ -11183,10 +11350,10 @@ definitions:
     v1Version:
         type: object
         properties:
-            name:
+            resource_name:
                 type: string
                 description: |-
-                    The version's name, `components/{component}/versions/{digest}`, such as
+                    The resource name, `components/{component}/versions/{digest}`, such as
                     `components/cloud-sql/versions/sha256:9f2c…`.
             uid:
                 type: string

@@ -156,7 +156,7 @@
     },
     {
       "name": "organization:read",
-      "description": "Read organizations, their name, slug, status and logo."
+      "description": "Read organizations, their name, display name, status and logo."
     },
     {
       "name": "organization:write",
