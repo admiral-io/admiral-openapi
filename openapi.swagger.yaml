@@ -334,10 +334,12 @@ paths:
                 - name: filter
                   description: |-
                     An AIP-160 filter expression. Filterable fields are `resource_name`,
-                    `name`, `display_name`, `kind`, and `assignable_to`, the agents a project's
-                    environments may be assigned (a project id).
+                    `name`, `display_name`, `kind`, `service_account_id`, the agent that runs
+                    as a service account (an `sa-` id), and `assignable_to`, the agents a
+                    project's environments may be assigned (a project id).
 
-                    Example: `kind = KUBERNETES AND assignable_to = "prj-4m8q2x7k1p9c"`
+                    Example: `kind = KUBERNETES AND assignable_to = "prj-4m8q2x7k1p9c"`, or
+                    `service_account_id = "sa-9d3k1x7m2p4q"`
 
                     `resource_name` takes the full resource name and `name` the short name,
                     as in `name = "k8s-prod"`.
@@ -498,6 +500,7 @@ paths:
                                 the same name. Lowercase letters, digits and hyphens, starting with a
                                 letter and ending with a letter or digit, 1 to 63 characters. It may not
                                 have the shape of an id (`agt-` and twelve characters).
+                                It may not be `new`, `create`, `import`, `publish` or `search`.
                         display_name:
                             type: string
                             description: |-
@@ -1728,8 +1731,9 @@ paths:
                                 The name, such as `ghcr-read`. Unique among the organization's
                                 credentials, set on create and changed only by RenameCredential.
                                 Lowercase letters, digits and hyphens, starting with a letter and ending
-                                with a letter or digit, 1 to 63 characters. It may not have the shape of a
+                                with a letter or digit, 1 to 63 characters. It may not have the shape of an
                                 id (`cred-` and twelve characters).
+                                It may not be `new`, `create`, `import`, `publish` or `search`.
                         display_name:
                             type: string
                             description: |-
@@ -2802,6 +2806,7 @@ paths:
                                 letters, digits and hyphens, starting with a letter and ending with a
                                 letter or digit, 1 to 63 characters. It may not have the shape of an id
                                 (`prj-` and twelve characters).
+                                It may not be `new`, `create`, `import`, `publish` or `search`.
                         display_name:
                             type: string
                             description: |-
@@ -2885,12 +2890,15 @@ paths:
                 - name: filter
                   description: |-
                     An AIP-160 filter expression. Filterable fields are `resource_name`,
-                    `name`, `display_name`, `description` and `labels.<key>`.
-                    `resource_name` takes the full resource name, with `-` for the project,
-                    and `name` the short name.
+                    `name`, `display_name`, `description`, `labels.<key>` and `agent_id`, the
+                    environments an agent is assigned to (an `agt-` id). `resource_name`
+                    takes the full resource name, with `-` for the project, and `name` the
+                    short name. With parent `projects/-`, `agent_id` finds an agent's
+                    environments across every project.
 
-                    Example: `labels.region = "us-east-1" AND name = "prod"`, or
-                    `resource_name = "projects/-/environments/prod"`
+                    Example: `labels.region = "us-east-1" AND name = "prod"`,
+                    `resource_name = "projects/-/environments/prod"`, or
+                    `agent_id = "agt-3k9x2m7qpl0a"`
 
                     `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
                     them by id in one call.
@@ -3072,6 +3080,7 @@ paths:
                                 RenameEnvironment. Lowercase letters, digits and hyphens, starting with
                                 a letter and ending with a letter or digit, 1 to 63 characters. It may
                                 not have the shape of an id (`env-` and twelve characters).
+                                It may not be `new`, `create`, `import`, `publish` or `search`.
                         display_name:
                             type: string
                             description: |-
@@ -5021,6 +5030,7 @@ paths:
                                 and hyphens, starting with a letter and ending with a letter or digit, 1 to
                                 63 characters. It may not have the shape of an id (`src-` and twelve
                                 characters).
+                                It may not be `new`, `create`, `import`, `publish` or `search`.
                         display_name:
                             type: string
                             description: |-
@@ -5509,6 +5519,7 @@ paths:
                                 Lowercase letters, digits and hyphens, starting with a letter and ending
                                 with a letter or digit, 1 to 63 characters. It may not have the shape of an
                                 id (`key-` and twelve characters).
+                                It may not be `new`, `create`, `import`, `publish` or `search`.
                         display_name:
                             type: string
                             description: |-
@@ -6102,6 +6113,7 @@ definitions:
                     digits and hyphens, starting and ending with a letter or digit, 1 to 63
                     characters. It may not have the shape of an id (`con-` and twelve
                     characters).
+                    It may not be `new`, `create`, `import`, `publish` or `search`.
             state:
                 type: string
                 description: '`state` from the callback query, as InstallIntegration issued it.'
@@ -6637,6 +6649,7 @@ definitions:
                     and hyphens, starting with a letter and ending with a letter or digit, 1 to
                     63 characters. It may not have the shape of an id (`src-` and twelve
                     characters).
+                    It may not be `new`, `create`, `import`, `publish` or `search`.
             display_name:
                 type: string
                 description: |-
@@ -6751,6 +6764,10 @@ definitions:
         properties:
             name:
                 type: string
+                description: |-
+                    Lowercase letters, digits and hyphens, starting with a letter and ending
+                    with a letter or digit, 1 to 53 characters. It may not be `new`, `create`,
+                    `import`, `publish` or `search`.
             version:
                 $ref: '#/definitions/v1RegistryRef'
                 description: The registry component and the tag or digest to run.
@@ -6787,6 +6804,7 @@ definitions:
                     the same name. Lowercase letters, digits and hyphens, starting with a
                     letter and ending with a letter or digit, 1 to 63 characters. It may not
                     have the shape of an id (`agt-` and twelve characters).
+                    It may not be `new`, `create`, `import`, `publish` or `search`.
             display_name:
                 type: string
                 description: |-
@@ -7007,6 +7025,7 @@ definitions:
                     Lowercase letters, digits and hyphens, starting with a letter and ending
                     with a letter or digit, 1 to 63 characters. It may not have the shape of an
                     id (`key-` and twelve characters).
+                    It may not be `new`, `create`, `import`, `publish` or `search`.
             display_name:
                 type: string
                 description: |-
@@ -7723,6 +7742,7 @@ definitions:
                     so it may start with a digit. Lowercase letters, digits and hyphens,
                     starting and ending with a letter or digit, 1 to 63 characters. It may
                     not have the shape of an id (`con-` and twelve characters).
+                    It may not be `new`, `create`, `import`, `publish` or `search`.
             resource_name:
                 type: string
                 description: |-
@@ -7997,8 +8017,9 @@ definitions:
                     The name, such as `ghcr-read`. Unique among the organization's
                     credentials, set on create and changed only by RenameCredential.
                     Lowercase letters, digits and hyphens, starting with a letter and ending
-                    with a letter or digit, 1 to 63 characters. It may not have the shape of a
+                    with a letter or digit, 1 to 63 characters. It may not have the shape of an
                     id (`cred-` and twelve characters).
+                    It may not be `new`, `create`, `import`, `publish` or `search`.
             display_name:
                 type: string
                 description: |-
@@ -8338,6 +8359,7 @@ definitions:
                     RenameEnvironment. Lowercase letters, digits and hyphens, starting with
                     a letter and ending with a letter or digit, 1 to 63 characters. It may
                     not have the shape of an id (`env-` and twelve characters).
+                    It may not be `new`, `create`, `import`, `publish` or `search`.
             display_name:
                 type: string
                 description: |-
@@ -8969,8 +8991,8 @@ definitions:
                 type: string
                 description: |-
                     The component to create or bump, `components/{component}`. Required on
-                    every import. The last segment may not start with `cmp-`, which marks a
-                    id.
+                    every import. The last segment may not start with `cmp-`, which marks an
+                    id. It may not be `new`, `create`, `import`, `publish` or `search`.
             source_id:
                 type: string
                 description: |-
@@ -9274,6 +9296,7 @@ definitions:
                     digits and hyphens, starting with a letter and ending with a letter or
                     digit, 1 to 63 characters. It may not have the shape of an id (`iss-` and
                     twelve characters).
+                    It may not be `new`, `create`, `import`, `publish` or `search`.
             display_name:
                 type: string
                 description: |-
@@ -10160,6 +10183,7 @@ definitions:
                     letters, digits and hyphens, starting with a letter and ending with a
                     letter or digit, 1 to 63 characters. It may not have the shape of an id
                     (`prj-` and twelve characters).
+                    It may not be `new`, `create`, `import`, `publish` or `search`.
             display_name:
                 type: string
                 description: |-
@@ -10302,6 +10326,7 @@ definitions:
                     lowercase letters, digits and hyphens, starting with a letter and ending
                     with a letter or digit, 1 to 63 characters, and may not start with
                     `cmp-`, which marks an id.
+                    It may not be `new`, `create`, `import`, `publish` or `search`.
             kind:
                 $ref: '#/definitions/v1ComponentKind'
                 description: |-
@@ -10955,6 +10980,7 @@ definitions:
                     and hyphens, starting with a letter and ending with a letter or digit, 1 to
                     63 characters. It may not have the shape of an id (`sa-` and twelve
                     characters).
+                    It may not be `new`, `create`, `import`, `publish` or `search`.
             display_name:
                 type: string
                 description: |-

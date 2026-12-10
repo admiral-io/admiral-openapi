@@ -31,10 +31,12 @@ paths:
                   in: query
                   description: |-
                     An AIP-160 filter expression. Filterable fields are `resource_name`,
-                     `name`, `display_name`, `kind`, and `assignable_to`, the agents a project's
-                     environments may be assigned (a project id).
+                     `name`, `display_name`, `kind`, `service_account_id`, the agent that runs
+                     as a service account (an `sa-` id), and `assignable_to`, the agents a
+                     project's environments may be assigned (a project id).
 
-                     Example: `kind = KUBERNETES AND assignable_to = "prj-4m8q2x7k1p9c"`
+                     Example: `kind = KUBERNETES AND assignable_to = "prj-4m8q2x7k1p9c"`, or
+                     `service_account_id = "sa-9d3k1x7m2p4q"`
 
                      `resource_name` takes the full resource name and `name` the short name,
                      as in `name = "k8s-prod"`.
@@ -498,6 +500,7 @@ paths:
                                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                                     description: |
                                         The new name, under the same rules as the agent's `name`.
+                                        new_name.not_reserved // an agent name may not be new, create, import, publish or search
                                         new_name.not_uid // an agent name may not have the shape of an id
                                 etag:
                                     type: string
@@ -1422,6 +1425,7 @@ paths:
                                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                                     description: |
                                         The new name, under the same rules as the credential's `name`.
+                                        new_name.not_reserved // a credential name may not be new, create, import, publish or search
                                         new_name.not_uid // a credential name may not have the shape of an id
                                 etag:
                                     type: string
@@ -1626,6 +1630,8 @@ paths:
                                          digits and hyphens, starting and ending with a letter or digit, 1 to 63
                                          characters. It may not have the shape of an id (`con-` and twelve
                                          characters).
+                                         It may not be `new`, `create`, `import`, `publish` or `search`.
+                                        connection_name.not_reserved // a connection name may not be new, create, import, publish or search
                                         connection_name.not_uid // a connection name may not have the shape of an id
                                 state:
                                     type: string
@@ -1776,6 +1782,7 @@ paths:
                                     pattern: ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$
                                     description: |
                                         The new name, under the same rules as the connection's `name`.
+                                        new_name.not_reserved // a connection name may not be new, create, import, publish or search
                                         new_name.not_uid // a connection name may not have the shape of an id
                                 etag:
                                     type: string
@@ -2141,6 +2148,7 @@ paths:
                                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                                     description: |
                                         The new name, under the same rules as the issuer's `name`.
+                                        new_name.not_reserved // an issuer name may not be new, create, import, publish or search
                                         new_name.not_uid // an issuer name may not have the shape of an id
                                 etag:
                                     type: string
@@ -2625,12 +2633,15 @@ paths:
                   in: query
                   description: |-
                     An AIP-160 filter expression. Filterable fields are `resource_name`,
-                     `name`, `display_name`, `description` and `labels.<key>`.
-                     `resource_name` takes the full resource name, with `-` for the project,
-                     and `name` the short name.
+                     `name`, `display_name`, `description`, `labels.<key>` and `agent_id`, the
+                     environments an agent is assigned to (an `agt-` id). `resource_name`
+                     takes the full resource name, with `-` for the project, and `name` the
+                     short name. With parent `projects/-`, `agent_id` finds an agent's
+                     environments across every project.
 
-                     Example: `labels.region = "us-east-1" AND name = "prod"`, or
-                     `resource_name = "projects/-/environments/prod"`
+                     Example: `labels.region = "us-east-1" AND name = "prod"`,
+                     `resource_name = "projects/-/environments/prod"`, or
+                     `agent_id = "agt-3k9x2m7qpl0a"`
 
                      `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
                      them by id in one call.
@@ -3778,6 +3789,7 @@ paths:
                                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                                     description: |
                                         The new name, under the same rules as the environment's `name`.
+                                        new_name.not_reserved // an environment name may not be new, create, import, publish or search
                                         new_name.not_uid // an environment name may not have the shape of an id
                                 etag:
                                     type: string
@@ -4450,6 +4462,7 @@ paths:
                                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                                     description: |
                                         The new name, under the same rules as the project's `name`.
+                                        new_name.not_reserved // a project name may not be new, create, import, publish or search
                                         new_name.not_uid // a project name may not have the shape of an id
                                 etag:
                                     type: string
@@ -4664,6 +4677,7 @@ paths:
                                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                                     description: |
                                         The new name, under the same rules as the service account's `name`.
+                                        new_name.not_reserved // a service account name may not be new, create, import, publish or search
                                         new_name.not_uid // a service account name may not have the shape of an id
                                 etag:
                                     type: string
@@ -5001,6 +5015,7 @@ paths:
                                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                                     description: |
                                         The new name, under the same rules as the source's `name`.
+                                        new_name.not_reserved // a source name may not be new, create, import, publish or search
                                         new_name.not_uid // a source name may not have the shape of an id
                                 etag:
                                     type: string
@@ -5387,6 +5402,7 @@ paths:
                                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                                     description: |
                                         The new name, under the same rules as the key's `name`.
+                                        new_name.not_reserved // an API key name may not be new, create, import, publish or search
                                         new_name.not_uid // an API key name may not have the shape of an id
                                 etag:
                                     type: string
@@ -5462,6 +5478,8 @@ components:
                          the same name. Lowercase letters, digits and hyphens, starting with a
                          letter and ending with a letter or digit, 1 to 63 characters. It may not
                          have the shape of an id (`agt-` and twelve characters).
+                         It may not be `new`, `create`, `import`, `publish` or `search`.
+                        name.not_reserved // an agent name may not be new, create, import, publish or search
                         name.not_uid // an agent name may not have the shape of an id
                 display_name:
                     type:
@@ -6958,10 +6976,12 @@ components:
                     maxLength: 4096
                     description: |-
                         An AIP-160 filter expression. Filterable fields are `resource_name`,
-                         `name`, `display_name`, `kind`, and `assignable_to`, the agents a project's
-                         environments may be assigned (a project id).
+                         `name`, `display_name`, `kind`, `service_account_id`, the agent that runs
+                         as a service account (an `sa-` id), and `assignable_to`, the agents a
+                         project's environments may be assigned (a project id).
 
-                         Example: `kind = KUBERNETES AND assignable_to = "prj-4m8q2x7k1p9c"`
+                         Example: `kind = KUBERNETES AND assignable_to = "prj-4m8q2x7k1p9c"`, or
+                         `service_account_id = "sa-9d3k1x7m2p4q"`
 
                          `resource_name` takes the full resource name and `name` the short name,
                          as in `name = "k8s-prod"`.
@@ -7342,6 +7362,7 @@ components:
                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                     description: |
                         The new name, under the same rules as the agent's `name`.
+                        new_name.not_reserved // an agent name may not be new, create, import, publish or search
                         new_name.not_uid // an agent name may not have the shape of an id
                 etag:
                     type: string
@@ -7957,6 +7978,8 @@ components:
                          Lowercase letters, digits and hyphens, starting with a letter and ending
                          with a letter or digit, 1 to 63 characters. It may not have the shape of an
                          id (`key-` and twelve characters).
+                         It may not be `new`, `create`, `import`, `publish` or `search`.
+                        name.not_reserved // an API key name may not be new, create, import, publish or search
                         name.not_uid // an API key name may not have the shape of an id
                 display_name:
                     type:
@@ -8052,8 +8075,11 @@ components:
                 ApiKey is one of the caller's own API keys. The secret itself is returned
                  once, by CreateApiKey, and never again.
             example:
-                name: "users/usr-5k2m8q1x7p4c/apiKeys/ci-deploy-key"
-                uid: "key-8r3t6w1y4n9z"
+                id: "key-8r3t6w1y4n9z"
+                name: "ci-deploy-key"
+                display_name: "CI deploy key"
+                resource_name: "users/usr-5k2m8q1x7p4c/apiKeys/ci-deploy-key"
+                owner_id: "usr-5k2m8q1x7p4c"
                 scopes:
                     - "changeset:write"
                     - "project:read"
@@ -8214,6 +8240,7 @@ components:
                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                     description: |
                         The new name, under the same rules as the key's `name`.
+                        new_name.not_reserved // an API key name may not be new, create, import, publish or search
                         new_name.not_uid // an API key name may not have the shape of an id
                 etag:
                     type: string
@@ -8303,6 +8330,11 @@ components:
                     maxLength: 53
                     minLength: 1
                     pattern: ^[a-z]([a-z0-9-]{0,51}[a-z0-9])?$
+                    description: |
+                        Lowercase letters, digits and hyphens, starting with a letter and ending
+                         with a letter or digit, 1 to 53 characters. It may not be `new`, `create`,
+                         `import`, `publish` or `search`.
+                        name.not_reserved // a component name may not be new, create, import, publish or search
                 version:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.changeset.v1.RegistryRef'
@@ -10139,8 +10171,10 @@ components:
                         (IMMUTABLE) The name, such as `ghcr-read`. Unique among the organization's
                          credentials, set on create and changed only by RenameCredential.
                          Lowercase letters, digits and hyphens, starting with a letter and ending
-                         with a letter or digit, 1 to 63 characters. It may not have the shape of a
+                         with a letter or digit, 1 to 63 characters. It may not have the shape of an
                          id (`cred-` and twelve characters).
+                         It may not be `new`, `create`, `import`, `publish` or `search`.
+                        name.not_reserved // a credential name may not be new, create, import, publish or search
                         name.not_uid // a credential name may not have the shape of an id
                 display_name:
                     type:
@@ -10408,6 +10442,7 @@ components:
                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                     description: |
                         The new name, under the same rules as the credential's `name`.
+                        new_name.not_reserved // a credential name may not be new, create, import, publish or search
                         new_name.not_uid // a credential name may not have the shape of an id
                 etag:
                     type: string
@@ -10695,6 +10730,8 @@ components:
                          RenameEnvironment. Lowercase letters, digits and hyphens, starting with
                          a letter and ending with a letter or digit, 1 to 63 characters. It may
                          not have the shape of an id (`env-` and twelve characters).
+                         It may not be `new`, `create`, `import`, `publish` or `search`.
+                        name.not_reserved // an environment name may not be new, create, import, publish or search
                         name.not_uid // an environment name may not have the shape of an id
                 display_name:
                     type:
@@ -10815,20 +10852,23 @@ components:
                 Environment is a named place a project deploys to (dev, staging,
                  prod).
             example:
-                name: "projects/inventory-api/environments/staging"
-                uid: "env-7q2k9m4x8p1c"
-                project_id: "prj-4m8q2x7k1p9c"
+                id: "env-7q2k9m4x8p1c"
+                name: "staging"
+                resource_name: "projects/inventory-api/environments/staging"
                 description: "Shared staging environment for QA validation before production promotion."
+                project_id: "prj-4m8q2x7k1p9c"
                 labels:
                     region: "us-east-1"
                     tier: "staging"
                 agents:
-                    - id: "asg-6t2k9m4q8x1p"
-                      agent_id: "agt-2p7x4k9m1q3c"
-                      kubernetes:
-                        default_namespace: "inventory-staging"
-                        create_namespaces: true
-                        prune: true
+                    - agent_id: "agt-2p7x4k9m1q3c"
+                      id: "asg-6t2k9m4q8x1p"
+                      kind: "KUBERNETES"
+                      settings:
+                        kubernetes:
+                            default_namespace: "inventory-staging"
+                            create_namespaces: true
+                            prune: true
                 approval:
                     required_approvals: 1
                 generation: 14
@@ -10836,6 +10876,7 @@ components:
                     change_set_id: "cs-3k9x2m7qpl0a"
                     revision_id: "rev-9f2m4k7x1p3q"
                     applied_at: "2025-11-01T09:15:00Z"
+                    run_id: "run-4h8k2p9x7m1q"
                 etag: "W/\"14\""
                 created_by:
                     id: "usr-5k2m8q1x7p4c"
@@ -11349,12 +11390,15 @@ components:
                     maxLength: 4096
                     description: |-
                         An AIP-160 filter expression. Filterable fields are `resource_name`,
-                         `name`, `display_name`, `description` and `labels.<key>`.
-                         `resource_name` takes the full resource name, with `-` for the project,
-                         and `name` the short name.
+                         `name`, `display_name`, `description`, `labels.<key>` and `agent_id`, the
+                         environments an agent is assigned to (an `agt-` id). `resource_name`
+                         takes the full resource name, with `-` for the project, and `name` the
+                         short name. With parent `projects/-`, `agent_id` finds an agent's
+                         environments across every project.
 
-                         Example: `labels.region = "us-east-1" AND name = "prod"`, or
-                         `resource_name = "projects/-/environments/prod"`
+                         Example: `labels.region = "us-east-1" AND name = "prod"`,
+                         `resource_name = "projects/-/environments/prod"`, or
+                         `agent_id = "agt-3k9x2m7qpl0a"`
 
                          `id` is filterable too: `id = "a" OR id = "b"` reads up to 100 of
                          them by id in one call.
@@ -11403,6 +11447,7 @@ components:
                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                     description: |
                         The new name, under the same rules as the environment's `name`.
+                        new_name.not_reserved // an environment name may not be new, create, import, publish or search
                         new_name.not_uid // an environment name may not have the shape of an id
                 etag:
                     type: string
@@ -11497,6 +11542,8 @@ components:
                          digits and hyphens, starting and ending with a letter or digit, 1 to 63
                          characters. It may not have the shape of an id (`con-` and twelve
                          characters).
+                         It may not be `new`, `create`, `import`, `publish` or `search`.
+                        connection_name.not_reserved // a connection name may not be new, create, import, publish or search
                         connection_name.not_uid // a connection name may not have the shape of an id
                 state:
                     type: string
@@ -11566,6 +11613,8 @@ components:
                          so it may start with a digit. Lowercase letters, digits and hyphens,
                          starting and ending with a letter or digit, 1 to 63 characters. It may
                          not have the shape of an id (`con-` and twelve characters).
+                         It may not be `new`, `create`, `import`, `publish` or `search`.
+                        name.not_reserved // a connection name may not be new, create, import, publish or search
                         name.not_uid // a connection name may not have the shape of an id
                 resource_name:
                     type: string
@@ -11978,6 +12027,7 @@ components:
                     pattern: ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$
                     description: |
                         The new name, under the same rules as the connection's `name`.
+                        new_name.not_reserved // a connection name may not be new, create, import, publish or search
                         new_name.not_uid // a connection name may not have the shape of an id
                 etag:
                     type: string
@@ -12568,6 +12618,8 @@ components:
                          letters, digits and hyphens, starting with a letter and ending with a
                          letter or digit, 1 to 63 characters. It may not have the shape of an id
                          (`prj-` and twelve characters).
+                         It may not be `new`, `create`, `import`, `publish` or `search`.
+                        name.not_reserved // a project name may not be new, create, import, publish or search
                         name.not_uid // a project name may not have the shape of an id
                 display_name:
                     type:
@@ -12638,9 +12690,10 @@ components:
                 Project represents a deployable unit within an organization. A project
                  groups environments.
             example:
-                name: "projects/inventory-api"
-                uid: "prj-4m8q2x7k1p9c"
+                id: "prj-4m8q2x7k1p9c"
+                name: "inventory-api"
                 display_name: "Inventory API"
+                resource_name: "projects/inventory-api"
                 description: "Core inventory management service for tracking warehouse stock levels and fulfillment."
                 labels:
                     team: "logistics"
@@ -12668,6 +12721,7 @@ components:
                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                     description: |
                         The new name, under the same rules as the project's `name`.
+                        new_name.not_reserved // a project name may not be new, create, import, publish or search
                         new_name.not_uid // a project name may not have the shape of an id
                 etag:
                     type: string
@@ -13209,9 +13263,10 @@ components:
                     pattern: ^components/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                     description: |
                         The component to create or bump, `components/{component}`. Required on
-                         every import. The last segment may not start with `cmp-`, which marks a
-                         id.
+                         every import. The last segment may not start with `cmp-`, which marks an
+                         id. It may not be `new`, `create`, `import`, `publish` or `search`.
                         import_component.name_not_a_uid // a component name cannot start with cmp-, which marks an id
+                        import_component.name_not_reserved // a component name may not be new, create, import, publish or search
                 source_id:
                     type: string
                     title: source_id
@@ -13628,7 +13683,9 @@ components:
                          lowercase letters, digits and hyphens, starting with a letter and ending
                          with a letter or digit, 1 to 63 characters, and may not start with
                          `cmp-`, which marks an id.
+                         It may not be `new`, `create`, `import`, `publish` or `search`.
                         publish_component.name_not_a_uid // a component name cannot start with cmp-, which marks an id
+                        publish_component.name_not_reserved // a component name may not be new, create, import, publish or search
                 kind:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.registry.v1.Component.Kind'
@@ -14664,13 +14721,12 @@ components:
                 Run is one plan of an environment, and the apply of that plan when it is
                  approved and applied.
             example:
-                name: "projects/inventory-api/environments/staging/runs/run-4h8k2p9x7m1q"
-                uid: "run-4h8k2p9x7m1q"
+                id: "run-4h8k2p9x7m1q"
+                resource_name: "projects/inventory-api/environments/staging/runs/run-4h8k2p9x7m1q"
                 environment_id: "env-7q2k9m4x8p1c"
                 revision_id: "rev-9f2m4k7x1p3q"
                 change_set_id: "cs-3k9x2m7qpl0a"
                 status: "APPLIED"
-                trigger: "USER"
                 plan:
                     jobs:
                         - job_id: "job-2m7q4x9k1p8c"
@@ -14695,8 +14751,12 @@ components:
                         id: "usr-8n3r6t1w4y9z"
                         display_name: "Sam Rivera"
                         email: "sam.rivera@example.com"
-                created_at: "2025-11-20T14:00:00Z"
                 finished_at: "2025-11-20T14:12:00Z"
+                created_by:
+                    id: "usr-5k2m8q1x7p4c"
+                    display_name: "Alex Chen"
+                    email: "alex.chen@example.com"
+                created_at: "2025-11-20T14:00:00Z"
         admiral.api.run.v1.Run.Status:
             type: string
             title: Status
@@ -14940,6 +15000,8 @@ components:
                          digits and hyphens, starting with a letter and ending with a letter or
                          digit, 1 to 63 characters. It may not have the shape of an id (`iss-` and
                          twelve characters).
+                         It may not be `new`, `create`, `import`, `publish` or `search`.
+                        name.not_reserved // an issuer name may not be new, create, import, publish or search
                         name.not_uid // an issuer name may not have the shape of an id
                 display_name:
                     type:
@@ -15216,6 +15278,7 @@ components:
                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                     description: |
                         The new name, under the same rules as the issuer's `name`.
+                        new_name.not_reserved // an issuer name may not be new, create, import, publish or search
                         new_name.not_uid // an issuer name may not have the shape of an id
                 etag:
                     type: string
@@ -15254,6 +15317,7 @@ components:
                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                     description: |
                         The new name, under the same rules as the service account's `name`.
+                        new_name.not_reserved // a service account name may not be new, create, import, publish or search
                         new_name.not_uid // a service account name may not have the shape of an id
                 etag:
                     type: string
@@ -15301,6 +15365,8 @@ components:
                          and hyphens, starting with a letter and ending with a letter or digit, 1 to
                          63 characters. It may not have the shape of an id (`sa-` and twelve
                          characters).
+                         It may not be `new`, `create`, `import`, `publish` or `search`.
+                        name.not_reserved // a service account name may not be new, create, import, publish or search
                         name.not_uid // a service account name may not have the shape of an id
                 display_name:
                     type:
@@ -15783,6 +15849,7 @@ components:
                     pattern: ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
                     description: |
                         The new name, under the same rules as the source's `name`.
+                        new_name.not_reserved // a source name may not be new, create, import, publish or search
                         new_name.not_uid // a source name may not have the shape of an id
                 etag:
                     type: string
@@ -15859,6 +15926,8 @@ components:
                          and hyphens, starting with a letter and ending with a letter or digit, 1 to
                          63 characters. It may not have the shape of an id (`src-` and twelve
                          characters).
+                         It may not be `new`, `create`, `import`, `publish` or `search`.
+                        name.not_reserved // a source name may not be new, create, import, publish or search
                         name.not_uid // a source name may not have the shape of an id
                 display_name:
                     type:
@@ -16271,13 +16340,15 @@ components:
             additionalProperties: false
             description: User represents a user's profile information.
             example:
-                name: "users/usr-5k2m8q1x7p4c"
-                uid: "usr-5k2m8q1x7p4c"
-                email: "alex.chen@example.com"
+                id: "usr-5k2m8q1x7p4c"
                 display_name: "Alex Chen"
+                resource_name: "users/usr-5k2m8q1x7p4c"
+                email: "alex.chen@example.com"
                 given_name: "Alex"
                 family_name: "Chen"
                 avatar_url: "https://avatars.example.com/alex-chen.jpg"
+                email_verified: true
+                status: "ACTIVE"
                 created_at: "2025-06-01T09:00:00Z"
                 updated_at: "2025-11-15T11:00:00Z"
         admiral.api.user.v1.UserStatus:
