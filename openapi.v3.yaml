@@ -31,12 +31,10 @@ paths:
                   in: query
                   description: |-
                     An AIP-160 filter expression. Filterable fields are `resource_name`,
-                     `name`, `display_name`, `kind`, `service_account_id`, the agent that runs
-                     as a service account (an `sa-` id), and `assignable_to`, the agents a
-                     project's environments may be assigned (a project id).
+                     `name`, `display_name`, `kind`, and `service_account_id`, the agent that
+                     runs as a service account (an `sa-` id).
 
-                     Example: `kind = KUBERNETES AND assignable_to = "prj-4m8q2x7k1p9c"`, or
-                     `service_account_id = "sa-9d3k1x7m2p4q"`
+                     Example: `kind = KUBERNETES`, or `service_account_id = "sa-9d3k1x7m2p4q"`
 
                      `resource_name` takes the full resource name and `name` the short name,
                      as in `name = "k8s-prod"`.
@@ -218,57 +216,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/admiral.api.agent.v1.CreateEnrollmentKeyResponse'
-    /v1/agents/{agent}/grant-use:
-        post:
-            tags:
-                - Agents
-            summary: Grant use of an agent
-            description: |-
-                - NOT_FOUND when no agent has that resource name.
-                   - PERMISSION_DENIED when the caller neither owns the agent nor is an
-                     organization admin.
-
-                 Scope: `agent:write`
-            operationId: AgentAPI_GrantAgentUse
-            parameters:
-                - name: agent
-                  in: path
-                  description: The agent id.
-                  required: true
-                  schema:
-                    type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
-                            properties:
-                                grant:
-                                    allOf:
-                                        - $ref: '#/components/schemas/admiral.api.agent.v1.AgentGrant'
-                                    title: grant
-                            title: GrantAgentUseRequest
-                            required:
-                                - grant
-                            additionalProperties: false
-                required: true
-            responses:
-                "200":
-                    description: Success
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/admiral.api.agent.v1.GrantAgentUseResponse'
     /v1/agents/{agent}/grants:
         get:
             tags:
                 - Agents
             summary: List who may use an agent
             description: |-
-                It takes the agent's `resource_name`, not a `parent`, because a grant is not a
-                 resource of its own.
-
-                   - NOT_FOUND when no agent has that resource name.
+                - NOT_FOUND when no agent has that resource name.
 
                  Scope: `agent:read`
             operationId: AgentAPI_ListAgentGrants
@@ -281,7 +235,7 @@ paths:
                     type: string
                 - name: page_size
                   in: query
-                  description: The page_size query parameter.
+                  description: Maximum number of grants to return per page; must not exceed 100.
                   schema:
                     type: integer
                     title: page_size
@@ -290,10 +244,36 @@ paths:
                     format: int32
                 - name: page_token
                   in: query
-                  description: The page_token query parameter.
+                  description: Opaque pagination token from a previous response.
                   schema:
                     type: string
                     title: page_token
+                - name: filter
+                  in: query
+                  description: |-
+                    An AIP-160 filter expression. Filterable fields are `id`, `agent_id`,
+                     `group_id`, `project_id` and `environment_id`, and `organization:*`,
+                     which matches a grant to the whole organization. A target field matches
+                     only grants to that kind of target. Terms combine with `AND`, `OR`,
+                     `NOT` and parentheses.
+
+                     Example, the grants that let a project's environments be assigned an
+                     agent: `organization:* OR project_id = "prj-4m8q2x7k1p9c" OR
+                     environment_id = "env-7h2k9d4m1x3p"`
+                  schema:
+                    type: string
+                    title: filter
+                    maxLength: 4096
+                - name: order_by
+                  in: query
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                     fields: `created_at`. Left empty, the list keeps the order stated above.
+                     An unknown field is INVALID_ARGUMENT.
+                  schema:
+                    type: string
+                    title: order_by
+                    maxLength: 256
             responses:
                 "200":
                     description: Success
@@ -301,6 +281,107 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/admiral.api.agent.v1.ListAgentGrantsResponse'
+        post:
+            tags:
+                - Agents
+            summary: Grant use of an agent
+            description: |-
+                A grant's resource name is `agents/{agent}/grants/{grant}`. The grant
+                 segment is its `id`, so `-` may stand for the agent, as in
+                 `agents/-/grants/agg-5t8w2k6n3q1z`.
+
+                   - NOT_FOUND when no agent has that resource name, or the project or
+                     environment named as the target does not exist.
+                   - ALREADY_EXISTS when the agent already holds a grant to that target.
+                   - PERMISSION_DENIED when the caller neither owns the agent nor is an
+                     organization admin.
+
+                 Scope: `agent:write`
+            operationId: AgentAPI_CreateAgentGrant
+            parameters:
+                - name: agent
+                  in: path
+                  description: The agent id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                description: 'The grant to make: exactly one target. Output-only fields are ignored.'
+                content:
+                    application/json:
+                        schema:
+                            allOf:
+                                - $ref: '#/components/schemas/admiral.api.agent.v1.AgentGrant'
+                            title: grant
+                            description: 'The grant to make: exactly one target. Output-only fields are ignored.'
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admiral.api.agent.v1.CreateAgentGrantResponse'
+    /v1/agents/{agent}/grants/{grant}:
+        get:
+            tags:
+                - Agents
+            summary: Retrieve an agent grant
+            description: |-
+                - NOT_FOUND when no grant has that resource name.
+
+                 Scope: `agent:read`
+            operationId: AgentAPI_GetAgentGrant
+            parameters:
+                - name: agent
+                  in: path
+                  description: The agent id.
+                  required: true
+                  schema:
+                    type: string
+                - name: grant
+                  in: path
+                  description: The grant id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admiral.api.agent.v1.GetAgentGrantResponse'
+        delete:
+            tags:
+                - Agents
+            summary: Revoke use of an agent
+            description: |-
+                - NOT_FOUND when no grant has that resource name.
+                   - PERMISSION_DENIED when the caller neither owns the agent nor is an
+                     organization admin.
+
+                 Scope: `agent:write`
+            operationId: AgentAPI_DeleteAgentGrant
+            parameters:
+                - name: agent
+                  in: path
+                  description: The agent id.
+                  required: true
+                  schema:
+                    type: string
+                - name: grant
+                  in: path
+                  description: The grant id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admiral.api.agent.v1.DeleteAgentGrantResponse'
     /v1/agents/{agent}/jobs:
         get:
             tags:
@@ -521,45 +602,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/admiral.api.agent.v1.RenameAgentResponse'
-    /v1/agents/{agent}/revoke-use:
-        post:
-            tags:
-                - Agents
-            summary: Revoke use of an agent
-            description: |-
-                - NOT_FOUND when no agent has that resource name.
-
-                 Scope: `agent:write`
-            operationId: AgentAPI_RevokeAgentUse
-            parameters:
-                - name: agent
-                  in: path
-                  description: The agent id.
-                  required: true
-                  schema:
-                    type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
-                            properties:
-                                grant:
-                                    allOf:
-                                        - $ref: '#/components/schemas/admiral.api.agent.v1.AgentGrant'
-                                    title: grant
-                            title: RevokeAgentUseRequest
-                            required:
-                                - grant
-                            additionalProperties: false
-                required: true
-            responses:
-                "200":
-                    description: Success
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/admiral.api.agent.v1.RevokeAgentUseResponse'
     /v1/components:
         get:
             tags:
@@ -5650,10 +5692,42 @@ components:
                                 - organization
                             - required:
                                 - project_id
+            properties:
+                id:
+                    type: string
+                    title: id
+                    pattern: ^agg-[0-9a-z]+$
+                    description: '`agg-` and twelve base36 characters.'
+                    readOnly: true
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^agents/[a-z]([a-z0-9-]{0,61}[a-z0-9])?/grants/agg-[0-9a-z]+$
+                    description: |-
+                        (IDENTIFIER) The grant's resource name, `agents/{agent}/grants/{grant}`, with the
+                         agent's name and the grant's `id`, such as
+                         `agents/k8s-prod/grants/agg-5t8w2k6n3q1z`.
+                agent_id:
+                    type: string
+                    title: agent_id
+                    pattern: ^agt-[0-9a-z]+$
+                    description: The agent granted.
+                    readOnly: true
+                created_by:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.common.v1.ActorRef'
+                    title: created_by
+                    description: Who made the grant.
+                    readOnly: true
+                created_at:
+                    allOf:
+                        - $ref: '#/components/schemas/google.protobuf.Timestamp'
+                    title: created_at
+                    readOnly: true
             title: AgentGrant
             description: |-
-                AgentGrant lets environments be assigned an agent. Set exactly one target; an agent can hold several
-                 grants, one per target.
+                AgentGrant lets environments be assigned an agent. Set exactly one target;
+                 an agent can hold several grants, one per target.
         admiral.api.agent.v1.AgentGrant.Organization:
             type: object
             title: Organization
@@ -6032,6 +6106,33 @@ components:
                          and applies that plan.
             title: ComponentPlan
             additionalProperties: false
+        admiral.api.agent.v1.CreateAgentGrantRequest:
+            type: object
+            properties:
+                parent:
+                    type: string
+                    title: parent
+                    pattern: ^agents/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: The agent to grant, `agents/{agent}`, by its name or its id.
+                grant:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.agent.v1.AgentGrant'
+                    title: grant
+                    description: 'The grant to make: exactly one target. Output-only fields are ignored.'
+            title: CreateAgentGrantRequest
+            required:
+                - parent
+                - grant
+            additionalProperties: false
+        admiral.api.agent.v1.CreateAgentGrantResponse:
+            type: object
+            properties:
+                grant:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.agent.v1.AgentGrant'
+                    title: grant
+            title: CreateAgentGrantResponse
+            additionalProperties: false
         admiral.api.agent.v1.CreateAgentRequest:
             type: object
             properties:
@@ -6112,6 +6213,24 @@ components:
             description: |-
                 DeferredPlan says why a component waits for an apply before it can be
                  planned.
+        admiral.api.agent.v1.DeleteAgentGrantRequest:
+            type: object
+            properties:
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^agents/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/grants/agg-[0-9a-z]+$
+                    description: |-
+                        The grant's resource name, such as
+                         `agents/k8s-prod/grants/agg-5t8w2k6n3q1z`. `-` may stand for the agent.
+            title: DeleteAgentGrantRequest
+            required:
+                - resource_name
+            additionalProperties: false
+        admiral.api.agent.v1.DeleteAgentGrantResponse:
+            type: object
+            title: DeleteAgentGrantResponse
+            additionalProperties: false
         admiral.api.agent.v1.DeleteAgentRequest:
             type: object
             properties:
@@ -6310,6 +6429,29 @@ components:
                 - ACCEPTED
                 - DUPLICATE
                 - LATE
+        admiral.api.agent.v1.GetAgentGrantRequest:
+            type: object
+            properties:
+                resource_name:
+                    type: string
+                    title: resource_name
+                    pattern: ^agents/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/grants/agg-[0-9a-z]+$
+                    description: |-
+                        The grant's resource name, such as
+                         `agents/k8s-prod/grants/agg-5t8w2k6n3q1z`. `-` may stand for the agent.
+            title: GetAgentGrantRequest
+            required:
+                - resource_name
+            additionalProperties: false
+        admiral.api.agent.v1.GetAgentGrantResponse:
+            type: object
+            properties:
+                grant:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.agent.v1.AgentGrant'
+                    title: grant
+            title: GetAgentGrantResponse
+            additionalProperties: false
         admiral.api.agent.v1.GetAgentRequest:
             type: object
             properties:
@@ -6404,27 +6546,6 @@ components:
                         - $ref: '#/components/schemas/admiral.api.agent.v1.Job'
                     title: job
             title: GetJobResponse
-            additionalProperties: false
-        admiral.api.agent.v1.GrantAgentUseRequest:
-            type: object
-            properties:
-                resource_name:
-                    type: string
-                    title: resource_name
-                    pattern: ^agents/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
-                    description: The agent's resource name, by its name or its id.
-                grant:
-                    allOf:
-                        - $ref: '#/components/schemas/admiral.api.agent.v1.AgentGrant'
-                    title: grant
-            title: GrantAgentUseRequest
-            required:
-                - resource_name
-                - grant
-            additionalProperties: false
-        admiral.api.agent.v1.GrantAgentUseResponse:
-            type: object
-            title: GrantAgentUseResponse
             additionalProperties: false
         admiral.api.agent.v1.HeartbeatRequest:
             type: object
@@ -6926,23 +7047,49 @@ components:
         admiral.api.agent.v1.ListAgentGrantsRequest:
             type: object
             properties:
-                resource_name:
+                parent:
                     type: string
-                    title: resource_name
-                    pattern: ^agents/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
-                    description: The agent's resource name, by its name or its id.
+                    title: parent
+                    pattern: ^agents/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)$
+                    description: |-
+                        The agent whose grants to list, `agents/{agent}` by its name or its id,
+                         or `agents/-` for the grants of every agent.
                 page_size:
                     type: integer
                     title: page_size
                     maximum: 100
                     minimum: 0
                     format: int32
+                    description: Maximum number of grants to return per page; must not exceed 100.
                 page_token:
                     type: string
                     title: page_token
+                    description: Opaque pagination token from a previous response.
+                filter:
+                    type: string
+                    title: filter
+                    maxLength: 4096
+                    description: |-
+                        An AIP-160 filter expression. Filterable fields are `id`, `agent_id`,
+                         `group_id`, `project_id` and `environment_id`, and `organization:*`,
+                         which matches a grant to the whole organization. A target field matches
+                         only grants to that kind of target. Terms combine with `AND`, `OR`,
+                         `NOT` and parentheses.
+
+                         Example, the grants that let a project's environments be assigned an
+                         agent: `organization:* OR project_id = "prj-4m8q2x7k1p9c" OR
+                         environment_id = "env-7h2k9d4m1x3p"`
+                order_by:
+                    type: string
+                    title: order_by
+                    maxLength: 256
+                    description: |-
+                        Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                         fields: `created_at`. Left empty, the list keeps the order stated above.
+                         An unknown field is INVALID_ARGUMENT.
             title: ListAgentGrantsRequest
             required:
-                - resource_name
+                - parent
             additionalProperties: false
         admiral.api.agent.v1.ListAgentGrantsResponse:
             type: object
@@ -6976,12 +7123,10 @@ components:
                     maxLength: 4096
                     description: |-
                         An AIP-160 filter expression. Filterable fields are `resource_name`,
-                         `name`, `display_name`, `kind`, `service_account_id`, the agent that runs
-                         as a service account (an `sa-` id), and `assignable_to`, the agents a
-                         project's environments may be assigned (a project id).
+                         `name`, `display_name`, `kind`, and `service_account_id`, the agent that
+                         runs as a service account (an `sa-` id).
 
-                         Example: `kind = KUBERNETES AND assignable_to = "prj-4m8q2x7k1p9c"`, or
-                         `service_account_id = "sa-9d3k1x7m2p4q"`
+                         Example: `kind = KUBERNETES`, or `service_account_id = "sa-9d3k1x7m2p4q"`
 
                          `resource_name` takes the full resource name and `name` the short name,
                          as in `name = "k8s-prod"`.
@@ -7581,27 +7726,6 @@ components:
                                 - terraform
             title: ResourceRef
             description: ResourceRef names one thing a component manages.
-        admiral.api.agent.v1.RevokeAgentUseRequest:
-            type: object
-            properties:
-                resource_name:
-                    type: string
-                    title: resource_name
-                    pattern: ^agents/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
-                    description: The agent's resource name, by its name or its id.
-                grant:
-                    allOf:
-                        - $ref: '#/components/schemas/admiral.api.agent.v1.AgentGrant'
-                    title: grant
-            title: RevokeAgentUseRequest
-            required:
-                - resource_name
-                - grant
-            additionalProperties: false
-        admiral.api.agent.v1.RevokeAgentUseResponse:
-            type: object
-            title: RevokeAgentUseResponse
-            additionalProperties: false
         admiral.api.agent.v1.Runtime:
             type: object
             allOf:

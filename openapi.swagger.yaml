@@ -309,7 +309,7 @@ paths:
         get:
             summary: |-
                 ListAgents pages through the organization's agents, ordered by name.
-                Narrow it with `filter`, by kind or by what an agent may be assigned to.
+                Narrow it with `filter`, by kind or by the service account it runs as.
             description: 'Scope: `agent:read`'
             operationId: AgentAPI_ListAgents
             responses:
@@ -334,12 +334,10 @@ paths:
                 - name: filter
                   description: |-
                     An AIP-160 filter expression. Filterable fields are `resource_name`,
-                    `name`, `display_name`, `kind`, `service_account_id`, the agent that runs
-                    as a service account (an `sa-` id), and `assignable_to`, the agents a
-                    project's environments may be assigned (a project id).
+                    `name`, `display_name`, `kind`, and `service_account_id`, the agent that
+                    runs as a service account (an `sa-` id).
 
-                    Example: `kind = KUBERNETES AND assignable_to = "prj-4m8q2x7k1p9c"`, or
-                    `service_account_id = "sa-9d3k1x7m2p4q"`
+                    Example: `kind = KUBERNETES`, or `service_account_id = "sa-9d3k1x7m2p4q"`
 
                     `resource_name` takes the full resource name and `name` the short name,
                     as in `name = "k8s-prod"`.
@@ -595,48 +593,16 @@ paths:
                     $ref: '#/definitions/AgentAPICreateEnrollmentKeyBody'
             tags:
                 - AgentAPI
-    /v1/agents/{agent}/grant-use:
-        post:
-            summary: |-
-                GrantAgentUse lets the organization, a team, a project's
-                environments, or one environment be assigned an agent. Only the agent's owner
-                or an organization admin may.
-            description: |-
-                - NOT_FOUND when no agent has that resource name.
-                  - PERMISSION_DENIED when the caller neither owns the agent nor is an
-                    organization admin.
-
-                Scope: `agent:write`
-            operationId: AgentAPI_GrantAgentUse
-            responses:
-                "200":
-                    description: A successful response.
-                    schema:
-                        $ref: '#/definitions/v1GrantAgentUseResponse'
-                default:
-                    description: An unexpected error response.
-                    schema:
-                        $ref: '#/definitions/googleRpcStatus'
-            parameters:
-                - name: agent
-                  in: path
-                  required: true
-                  type: string
-                - name: body
-                  in: body
-                  required: true
-                  schema:
-                    $ref: '#/definitions/AgentAPIGrantAgentUseBody'
-            tags:
-                - AgentAPI
     /v1/agents/{agent}/grants:
         get:
-            summary: ListAgentGrants lists who may use an agent.
+            summary: |-
+                ListAgentGrants pages through who may use an agent, oldest first. Under
+                `agents/-` it lists the grants of every agent in the organization. To
+                find the agents a project's environments may be assigned, filter it to
+                the organization, the project and the project's environments, then read
+                the agents named by `agent_id` with ListAgents.
             description: |-
-                It takes the agent's `resource_name`, not a `parent`, because a grant is not a
-                resource of its own.
-
-                  - NOT_FOUND when no agent has that resource name.
+                - NOT_FOUND when no agent has that resource name.
 
                 Scope: `agent:read`
             operationId: AgentAPI_ListAgentGrants
@@ -655,13 +621,137 @@ paths:
                   required: true
                   type: string
                 - name: page_size
+                  description: Maximum number of grants to return per page; must not exceed 100.
                   in: query
                   required: false
                   type: integer
                   format: int32
                 - name: page_token
+                  description: Opaque pagination token from a previous response.
                   in: query
                   required: false
+                  type: string
+                - name: filter
+                  description: |-
+                    An AIP-160 filter expression. Filterable fields are `id`, `agent_id`,
+                    `group_id`, `project_id` and `environment_id`, and `organization:*`,
+                    which matches a grant to the whole organization. A target field matches
+                    only grants to that kind of target. Terms combine with `AND`, `OR`,
+                    `NOT` and parentheses.
+
+                    Example, the grants that let a project's environments be assigned an
+                    agent: `organization:* OR project_id = "prj-4m8q2x7k1p9c" OR
+                    environment_id = "env-7h2k9d4m1x3p"`
+                  in: query
+                  required: false
+                  type: string
+                - name: order_by
+                  description: |-
+                    Fields to order by, in AIP-132 syntax such as `created_at desc`. Accepted
+                    fields: `created_at`. Left empty, the list keeps the order stated above.
+                    An unknown field is INVALID_ARGUMENT.
+                  in: query
+                  required: false
+                  type: string
+            tags:
+                - AgentAPI
+        post:
+            summary: |-
+                CreateAgentGrant lets the organization, a group, a project's
+                environments, or one environment be assigned an agent. Only the agent's
+                owner or an organization admin may.
+            description: |-
+                A grant's resource name is `agents/{agent}/grants/{grant}`. The grant
+                segment is its `id`, so `-` may stand for the agent, as in
+                `agents/-/grants/agg-5t8w2k6n3q1z`.
+
+                  - NOT_FOUND when no agent has that resource name, or the project or
+                    environment named as the target does not exist.
+                  - ALREADY_EXISTS when the agent already holds a grant to that target.
+                  - PERMISSION_DENIED when the caller neither owns the agent nor is an
+                    organization admin.
+
+                Scope: `agent:write`
+            operationId: AgentAPI_CreateAgentGrant
+            responses:
+                "200":
+                    description: A successful response.
+                    schema:
+                        $ref: '#/definitions/v1CreateAgentGrantResponse'
+                default:
+                    description: An unexpected error response.
+                    schema:
+                        $ref: '#/definitions/googleRpcStatus'
+            parameters:
+                - name: agent
+                  in: path
+                  required: true
+                  type: string
+                - name: grant
+                  description: 'The grant to make: exactly one target. Output-only fields are ignored.'
+                  in: body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/v1AgentGrant'
+            tags:
+                - AgentAPI
+    /v1/agents/{agent}/grants/{grant}:
+        get:
+            summary: GetAgentGrant returns one grant.
+            description: |-
+                - NOT_FOUND when no grant has that resource name.
+
+                Scope: `agent:read`
+            operationId: AgentAPI_GetAgentGrant
+            responses:
+                "200":
+                    description: A successful response.
+                    schema:
+                        $ref: '#/definitions/v1GetAgentGrantResponse'
+                default:
+                    description: An unexpected error response.
+                    schema:
+                        $ref: '#/definitions/googleRpcStatus'
+            parameters:
+                - name: agent
+                  in: path
+                  required: true
+                  type: string
+                - name: grant
+                  in: path
+                  required: true
+                  type: string
+            tags:
+                - AgentAPI
+        delete:
+            summary: |-
+                DeleteAgentGrant withdraws a grant. Environments assigned the agent
+                under it keep the assignment until they change it, and their new jobs
+                wait with the reason AGENT_NOT_GRANTED.
+            description: |-
+                - NOT_FOUND when no grant has that resource name.
+                  - PERMISSION_DENIED when the caller neither owns the agent nor is an
+                    organization admin.
+
+                Scope: `agent:write`
+            operationId: AgentAPI_DeleteAgentGrant
+            responses:
+                "200":
+                    description: A successful response.
+                    schema:
+                        $ref: '#/definitions/v1DeleteAgentGrantResponse'
+                default:
+                    description: An unexpected error response.
+                    schema:
+                        $ref: '#/definitions/googleRpcStatus'
+            parameters:
+                - name: agent
+                  in: path
+                  required: true
+                  type: string
+                - name: grant
+                  in: path
+                  required: true
                   type: string
             tags:
                 - AgentAPI
@@ -858,38 +948,6 @@ paths:
                   required: true
                   schema:
                     $ref: '#/definitions/AgentAPIRenameAgentBody'
-            tags:
-                - AgentAPI
-    /v1/agents/{agent}/revoke-use:
-        post:
-            summary: |-
-                RevokeAgentUse withdraws the grant to a target. Environments assigned the
-                agent under it keep the assignment until they change it, and their new
-                jobs wait with the reason AGENT_NOT_GRANTED.
-            description: |-
-                - NOT_FOUND when no agent has that resource name.
-
-                Scope: `agent:write`
-            operationId: AgentAPI_RevokeAgentUse
-            responses:
-                "200":
-                    description: A successful response.
-                    schema:
-                        $ref: '#/definitions/v1RevokeAgentUseResponse'
-                default:
-                    description: An unexpected error response.
-                    schema:
-                        $ref: '#/definitions/googleRpcStatus'
-            parameters:
-                - name: agent
-                  in: path
-                  required: true
-                  type: string
-                - name: body
-                  in: body
-                  required: true
-                  schema:
-                    $ref: '#/definitions/AgentAPIRevokeAgentUseBody'
             tags:
                 - AgentAPI
     /v1/components:
@@ -5662,13 +5720,6 @@ paths:
 definitions:
     AgentAPICreateEnrollmentKeyBody:
         type: object
-    AgentAPIGrantAgentUseBody:
-        type: object
-        properties:
-            grant:
-                $ref: '#/definitions/v1AgentGrant'
-        required:
-            - grant
     AgentAPIRenameAgentBody:
         type: object
         properties:
@@ -5683,13 +5734,6 @@ definitions:
         description: RenameAgentRequest gives an agent a new name.
         required:
             - new_name
-    AgentAPIRevokeAgentUseBody:
-        type: object
-        properties:
-            grant:
-                $ref: '#/definitions/v1AgentGrant'
-        required:
-            - grant
     AgentRuntimeAPIAppendJobLogBody:
         type: object
         properties:
@@ -6896,6 +6940,20 @@ definitions:
     v1AgentGrant:
         type: object
         properties:
+            id:
+                type: string
+                description: '`agg-` and twelve base36 characters.'
+                readOnly: true
+            resource_name:
+                type: string
+                description: |-
+                    The grant's resource name, `agents/{agent}/grants/{grant}`, with the
+                    agent's name and the grant's `id`, such as
+                    `agents/k8s-prod/grants/agg-5t8w2k6n3q1z`.
+            agent_id:
+                type: string
+                description: The agent granted.
+                readOnly: true
             organization:
                 $ref: '#/definitions/v1AgentGrantOrganization'
                 description: Every environment in the organization.
@@ -6908,9 +6966,17 @@ definitions:
                 type: string
             environment_id:
                 type: string
+            created_by:
+                $ref: '#/definitions/v1ActorRef'
+                description: Who made the grant.
+                readOnly: true
+            created_at:
+                type: string
+                format: date-time
+                readOnly: true
         description: |-
-            AgentGrant lets environments be assigned an agent. Set exactly one target; an agent can hold several
-            grants, one per target.
+            AgentGrant lets environments be assigned an agent. Set exactly one target;
+            an agent can hold several grants, one per target.
     v1AgentGrantOrganization:
         type: object
         description: Organization marks a grant to every environment in the organization.
@@ -7890,6 +7956,11 @@ definitions:
             ContractValidation is one validation block on a Terraform variable, as
             written. Evaluating the condition needs the Terraform language runtime,
             which Admiral does not run at publish.
+    v1CreateAgentGrantResponse:
+        type: object
+        properties:
+            grant:
+                $ref: '#/definitions/v1AgentGrant'
     v1CreateAgentRequest:
         type: object
         properties:
@@ -8123,6 +8194,8 @@ definitions:
         description: |-
             DeferredPlan says why a component waits for an apply before it can be
             planned.
+    v1DeleteAgentGrantResponse:
+        type: object
     v1DeleteAgentResponse:
         type: object
     v1DeleteComponentResponse:
@@ -8576,6 +8649,11 @@ definitions:
         properties:
             outcome:
                 $ref: '#/definitions/FinishJobResponseOutcome'
+    v1GetAgentGrantResponse:
+        type: object
+        properties:
+            grant:
+                $ref: '#/definitions/v1AgentGrant'
     v1GetAgentResponse:
         type: object
         properties:
@@ -8893,8 +8971,6 @@ definitions:
             GitSourceSettings is what a git source adds: which branches and tags a
             push source publishes on, and how a tag names an artifact's version. A
             push source names at least one branch or tag.
-    v1GrantAgentUseResponse:
-        type: object
     v1HeartbeatRequest:
         type: object
         properties:
@@ -10780,8 +10856,6 @@ definitions:
              - REBASE: RebaseChangeSet moved it onto the environment as it now is.
              - REVERT: RevertChangeSet put components back to their content from before the
             change set.
-    v1RevokeAgentUseResponse:
-        type: object
     v1RevokeApiKeyResponse:
         type: object
         properties:
