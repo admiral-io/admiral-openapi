@@ -8294,6 +8294,8 @@ definitions:
                 $ref: '#/definitions/v1SetDependsOn'
             orphan_component:
                 $ref: '#/definitions/v1OrphanComponent'
+            reapply_component:
+                $ref: '#/definitions/v1ReapplyComponent'
         description: |-
             Edit is one change a request makes. A request's edits apply in order and
             become one revision.
@@ -8363,6 +8365,12 @@ definitions:
                 type: string
             action:
                 $ref: '#/definitions/v1EntryAction'
+            reapply:
+                type: boolean
+                description: |-
+                    The component is applied again as the environment last applied it, with
+                    no change of its own. Set by ReapplyComponent.
+                readOnly: true
             version:
                 $ref: '#/definitions/v1VersionRef'
                 description: |-
@@ -10490,6 +10498,25 @@ definitions:
             plan_file_digest:
                 type: string
                 description: '`sha256:<hex>` of the whole file, on every chunk.'
+    v1ReapplyComponent:
+        type: object
+        properties:
+            component:
+                type: string
+        description: |-
+            ReapplyComponent applies a live component again as the environment last
+            applied it: the same version, values, settings and dependencies. It undoes
+            a change made to the component outside Admiral. It is planned, approved
+            and applied like any other change, and may sit in a change set beside
+            other edits. A change set whose entries are all reapplies reads APPLIED
+            when it lands. If the change set is rebased, the component is applied as
+            the environment last applied it at the new base.
+
+            INVALID_ARGUMENT when the environment does not run the component, or when
+            the change set also edits it. FAILED_PRECONDITION while a partial apply
+            holds the environment.
+        required:
+            - component
     v1RebaseChangeSetResponse:
         type: object
         properties:

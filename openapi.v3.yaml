@@ -8857,6 +8857,8 @@ components:
                         - set_depends_on
                     - required:
                         - orphan_component
+                    - required:
+                        - reapply_component
             anyOf:
                 - type: object
                   properties:
@@ -8872,6 +8874,13 @@ components:
                             - $ref: '#/components/schemas/admiral.api.changeset.v1.OrphanComponent'
                         title: orphan_component
                   title: orphan_component
+                - type: object
+                  properties:
+                    reapply_component:
+                        allOf:
+                            - $ref: '#/components/schemas/admiral.api.changeset.v1.ReapplyComponent'
+                        title: reapply_component
+                  title: reapply_component
                 - type: object
                   properties:
                     remove_component:
@@ -8930,6 +8939,8 @@ components:
                         - required:
                             - orphan_component
                         - required:
+                            - reapply_component
+                        - required:
                             - remove_component
                         - required:
                             - replace_values
@@ -8949,6 +8960,8 @@ components:
                                 - add_component
                             - required:
                                 - orphan_component
+                            - required:
+                                - reapply_component
                             - required:
                                 - remove_component
                             - required:
@@ -9024,6 +9037,13 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.changeset.v1.EntryAction'
                     title: action
+                reapply:
+                    type: boolean
+                    title: reapply
+                    description: |-
+                        The component is applied again as the environment last applied it, with
+                         no change of its own. Set by ReapplyComponent.
+                    readOnly: true
                 version:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.changeset.v1.VersionRef'
@@ -9472,6 +9492,31 @@ components:
             unevaluatedProperties: false
             title: PathSegment
             description: PathSegment is one step into a values tree. Only map keys exist.
+        admiral.api.changeset.v1.ReapplyComponent:
+            type: object
+            properties:
+                component:
+                    type: string
+                    title: component
+                    maxLength: 53
+                    minLength: 1
+                    pattern: ^[a-z]([a-z0-9-]{0,51}[a-z0-9])?$
+            title: ReapplyComponent
+            required:
+                - component
+            additionalProperties: false
+            description: |-
+                ReapplyComponent applies a live component again as the environment last
+                 applied it: the same version, values, settings and dependencies. It undoes
+                 a change made to the component outside Admiral. It is planned, approved
+                 and applied like any other change, and may sit in a change set beside
+                 other edits. A change set whose entries are all reapplies reads APPLIED
+                 when it lands. If the change set is rebased, the component is applied as
+                 the environment last applied it at the new base.
+
+                 INVALID_ARGUMENT when the environment does not run the component, or when
+                 the change set also edits it. FAILED_PRECONDITION while a partial apply
+                 holds the environment.
         admiral.api.changeset.v1.RebaseChangeSetRequest:
             type: object
             properties:
