@@ -36,7 +36,7 @@ tags:
       description: |-
         ChangeSetAPI manages change sets: proposals against the components of one
         environment. Add a component from the registry, change its version, set or
-        remove values, remove it; each request cuts one immutable revision.
+        unset values, delete it; each request cuts one immutable revision.
         Nothing here plans or applies.
 
         A change set's resource name is
@@ -169,6 +169,28 @@ tags:
         HealthcheckAPI provides health check operations for monitoring service
         availability. All RPCs in this service are public (no authentication
         required), suitable for load balancer probes.
+    - name: RunAPI
+      description: |-
+        RunAPI plans and applies. A run belongs to an environment and has one plan
+        phase and, when its plan is approved and applied, one apply phase.
+
+        A run plans a change set revision, which proposes a change, or, with no
+        revision, the environment as it was last applied, which finds what was
+        changed outside Admiral and can put it back.
+
+        When the environment moves, an open change set falls behind and its
+        planned run cannot apply; the run of its rebased revision replaces it.
+        Every plan is a new run and covers everything, so a change set's runs show
+        how it reached what was approved.
+
+        A run's resource name is
+        `projects/{project}/environments/{environment}/runs/{run}`,
+        such as `projects/payments-api/environments/dev/runs/run-01jh2c8v5n4r`.
+        The last segment is the run's id. Because an id is unique, `-` may stand
+        for the project and the environment when a run is addressed, as in
+        `projects/-/environments/-/runs/run-01jh2c8v5n4r`.
+    - name: HistoryAPI
+      description: 'HistoryAPI reads an environment''s history: everything that touched it.'
     - name: IntegrationAPI
       description: |-
         IntegrationAPI lists the outside services Admiral integrates with, and
@@ -249,24 +271,6 @@ tags:
         too, as `projects/prj-01jd8x4q2m7a`. A name can be changed with
         RenameProject. A client that keeps a reference to a project keeps its
         `id`, which never changes.
-    - name: RunAPI
-      description: |-
-        RunAPI plans and applies. A run belongs to an environment and has one plan
-        phase and, when its plan is approved and applied, one apply phase.
-
-        A run's source is a change set revision, which proposes a change.
-
-        When the environment moves, an open change set falls behind and its
-        planned run cannot apply; the run of its rebased revision supersedes it.
-        Every plan is a new run, so a change set's runs are the history of how it
-        reached what was approved.
-
-        A run's resource name is
-        `projects/{project}/environments/{environment}/runs/{run}`,
-        such as `projects/payments-api/environments/dev/runs/run-01jh2c8v5n4r`.
-        The last segment is the run's id. Because an id is unique, `-` may stand
-        for the project and the environment when a run is addressed, as in
-        `projects/-/environments/-/runs/run-01jh2c8v5n4r`.
     - name: SourceAPI
       description: |-
         SourceAPI manages an organization's sources. A source is one upstream
@@ -1541,13 +1545,14 @@ paths:
                 SetVersionStatus moves a version between PUBLISHED, DEPRECATED and
                 REVOKED, recording why. Any move is allowed, including back to PUBLISHED.
             description: |-
-                Revoking needs permission to revoke the component's versions, which the
-                component's owner and organization admins hold by default. Plan and apply
-                refuse a changeset that newly pins a revoked version, and check nothing
-                else again. An environment already running it keeps running, and a revert
-                to it is still allowed.
+                Revoking a version, and restoring a revoked one, need permission to revoke
+                the component's versions, which the component's owner and organization
+                admins hold by default. Plan and apply refuse a changeset that would move a
+                component onto a revoked version, a revert included. A component already
+                running it keeps running, and its values can still change.
 
-                  - PERMISSION_DENIED when the caller may not revoke the version.
+                  - PERMISSION_DENIED when the caller may not revoke the version, or
+                    restore a revoked one.
 
                 Scope: `component:write`
             operationId: RegistryAPI_SetVersionStatus
@@ -3262,8 +3267,8 @@ paths:
                   type: string
                 - name: filter
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `status` and
-                    `title`.
+                    An AIP-160 filter expression. Filterable fields are `status`,
+                    `outcome` and `title`.
 
                     Example: `status = OPEN AND title = "Bump web to 2.3.0"`
 
@@ -3413,19 +3418,6 @@ paths:
                                 The id of the environment the change set proposes against. It never
                                 changes.
                             readOnly: true
-                        original_id:
-                            type: string
-                            description: |-
-                                Set only on a change set made by RevertChangeSet: the change set it
-                                undoes. It may apply while that change set's partial apply holds the
-                                environment.
-                            readOnly: true
-                        revert_id:
-                            type: string
-                            description: |-
-                                Set on a change set another change set reverted: the change set that
-                                undid it. Empty for a revert in place.
-                            readOnly: true
                         latest_revision_id:
                             type: string
                             description: |-
@@ -3435,11 +3427,32 @@ paths:
                         latest_run_id:
                             type: string
                             description: |-
-                                The change set's newest run; empty before its first. Its status is the
-                                change set's progress: planning, awaiting approval, applying, failed.
+                                The change set's newest run; empty before its first. Its plan and its
+                                apply say how far the change set has come. Only this run can be applied.
                             readOnly: true
                         status:
                             $ref: '#/definitions/v1ChangeSetStatus'
+                            readOnly: true
+                        outcome:
+                            $ref: '#/definitions/v1ChangeSetOutcome'
+                            description: How the change set ended. Empty while it is open.
+                            readOnly: true
+                        status_reason:
+                            type: string
+                            description: |-
+                                Why it was discarded or accepted, in the words of the person who did.
+                                Empty otherwise: why something was reverted is on the revision that
+                                reverts it.
+                            readOnly: true
+                        closed_by:
+                            $ref: '#/definitions/v1ActorRef'
+                            description: |-
+                                Who closed it: the person who discarded or accepted it, or who started
+                                the apply or the plan that finished it.
+                            readOnly: true
+                        closed_at:
+                            type: string
+                            format: date-time
                             readOnly: true
                         behind:
                             type: boolean
@@ -3555,10 +3568,11 @@ paths:
     /v1/projects/{project}/environments/{environment}/changesets/{changeset}/discard:
         post:
             summary: |-
-                DiscardChangeSet closes an open change set and releases the component
-                names it reserved.
+                DiscardChangeSet closes an open change set with outcome DISCARDED and the
+                reason given, and releases the component names it reserved.
             description: |-
-                - FAILED_PRECONDITION when it is not open.
+                - FAILED_PRECONDITION when it is not open, or its apply is running or
+                    holds the environment.
 
                 Scope: `changeset:write`
             operationId: ChangeSetAPI_DiscardChangeSet
@@ -3694,12 +3708,19 @@ paths:
             description: |-
                 A change set that holds its environment is reverted in place: a new
                 revision of the same change set, for the components named or every one it
-                touched, with trigger REVERT. When every component is back, it reads
-                REVERTED; when some are kept, it reads APPLIED with what it kept. A
-                change set that has closed is reverted by a new change set whose
-                `original_id` names it, for the components named or every one it
-                touched, which may apply only while the environment has not moved past
-                it.
+                touched, with trigger REVERT. When every component is back, it closes
+                with outcome REVERTED; when some are kept, with outcome APPLIED. A change
+                set that has closed is reverted by a new change set, for the components
+                named or every one it touched, and the first keeps its outcome. The
+                reason is on the revision that reverts, and in the environment's history.
+
+                A closed change set can be reverted after others have applied, unless one
+                of them changed a component it would put back. Once that later change is
+                itself reverted, this one can be. A change made outside Admiral does not
+                stop a revert.
+
+                  - FAILED_PRECONDITION when a later change set changed one of those
+                    components and that change still stands. The message names both.
 
                 Scope: `changeset:write`
             operationId: ChangeSetAPI_RevertChangeSet
@@ -4038,6 +4059,50 @@ paths:
                   type: boolean
             tags:
                 - EnvironmentAPI
+    /v1/projects/{project}/environments/{environment}/history:
+        get:
+            summary: |-
+                ListHistoryEntries lists what touched an environment, newest first: every
+                apply, from the moment it starts, whether or not it succeeded. A plan
+                nobody applied touched nothing and is not here; ListRuns returns it.
+            description: |-
+                - NOT_FOUND when no environment has the resource name in `parent`.
+
+                Scope: `env:read`
+            operationId: HistoryAPI_ListHistoryEntries
+            responses:
+                "200":
+                    description: A successful response.
+                    schema:
+                        $ref: '#/definitions/v1ListHistoryEntriesResponse'
+                default:
+                    description: An unexpected error response.
+                    schema:
+                        $ref: '#/definitions/googleRpcStatus'
+            parameters:
+                - name: project
+                  in: path
+                  required: true
+                  type: string
+                - name: environment
+                  in: path
+                  required: true
+                  type: string
+                - name: page_size
+                  description: |-
+                    Maximum number of entries to return per page. Defaults to 50 when omitted
+                    or 0; must not exceed 100.
+                  in: query
+                  required: false
+                  type: integer
+                  format: int32
+                - name: page_token
+                  description: Opaque pagination token from a previous response.
+                  in: query
+                  required: false
+                  type: string
+            tags:
+                - HistoryAPI
     /v1/projects/{project}/environments/{environment}/rename:
         post:
             summary: |-
@@ -4084,7 +4149,9 @@ paths:
                 - EnvironmentAPI
     /v1/projects/{project}/environments/{environment}/runs:
         get:
-            summary: ListRuns lists the runs of an environment, newest first.
+            summary: |-
+                ListRuns lists the runs of an environment, newest first, plans nobody
+                applied included. ListHistoryEntries lists what touched the environment.
             description: 'Scope: `run:read`'
             operationId: RunAPI_ListRuns
             responses:
@@ -4123,9 +4190,9 @@ paths:
                     An AIP-160 filter expression. Filterable fields:
                       - `id`: runs by id, for fetching several at once.
                       - `change_set_id`: the runs of one change set.
-                      - `status`: the run's status, such as `PLANNED`.
+                      - `plan.status` and `apply.status`: how each went, such as `FAILED`.
 
-                    Example: `status = PLANNED`
+                    Example: `apply.status = FAILED`
                   in: query
                   required: false
                   type: string
@@ -4141,11 +4208,15 @@ paths:
                 - RunAPI
         post:
             summary: |-
-                CreateRun starts a run of a change set revision in the environment named
-                by `parent`: it renders the revision if needed, then plans it.
+                CreateRun starts a run in the environment named by `parent` and plans it:
+                a change set revision, or, with no `revision_id`, the environment as it
+                was last applied. Components named in `left_out` are planned and shown,
+                and the apply does not touch them.
             description: |-
                 - NOT_FOUND when the environment or the revision does not exist.
-                  - INVALID_ARGUMENT when the revision belongs to another environment.
+                  - INVALID_ARGUMENT when the revision belongs to another environment,
+                    and when `left_out` names a component the environment does not run or
+                    the revision changes.
                   - FAILED_PRECONDITION when the revision is not its change set's head,
                     or the change set is not open.
 
@@ -4170,7 +4241,9 @@ paths:
                   required: true
                   type: string
                 - name: run
-                  description: 'The run to start: its `revision_id`.'
+                  description: |-
+                    The run to start: its `revision_id`, and the components to leave out in
+                    `left_out`. Both may be empty.
                   in: body
                   required: true
                   schema:
@@ -4188,9 +4261,7 @@ paths:
                 - RunAPI
     /v1/projects/{project}/environments/{environment}/runs/{run}:
         get:
-            summary: |-
-                GetRun returns a run: where it is, its plan and apply phases, and its
-                approvals.
+            summary: 'GetRun returns a run: its plan, its apply, and its approvals.'
             description: |-
                 - NOT_FOUND when no run has that resource name.
 
@@ -4223,9 +4294,10 @@ paths:
     /v1/projects/{project}/environments/{environment}/runs/{run}/accept:
         post:
             summary: |-
-                AcceptRun takes a PARTIAL run's apply as the environment's new state and
-                releases the hold. It is recorded with its reason, and a change set run's
-                change set becomes APPLIED.
+                AcceptRun takes an apply that stopped partway, or whose agent never
+                reported, as the environment's new state and releases the hold. The
+                change set closes with outcome ACCEPTED and the reason given; the run's
+                apply still says how it ended.
             description: |-
                 - NOT_FOUND when no run has that resource name.
                   - FAILED_PRECONDITION when the run's change set does not hold its
@@ -4272,9 +4344,10 @@ paths:
                 moved.
             description: |-
                 - NOT_FOUND when no run has that resource name.
-                  - FAILED_PRECONDITION when the run is not PLANNED, an approval in
-                    `required_approval` is missing, the change set is behind, or the
-                    environment is held.
+                  - FAILED_PRECONDITION when the run's plan has not succeeded or was
+                    replaced by a newer one, an approval in `required_approval` is
+                    missing, the plan found nothing to apply, the change set is behind,
+                    or another change set holds the environment.
 
                 Scope: `run:apply`
             operationId: RunAPI_ApplyRun
@@ -4317,7 +4390,7 @@ paths:
             description: |-
                 - NOT_FOUND when no run has that resource name.
                   - FAILED_PRECONDITION when `plan_digest` is not the run's plan, or the
-                    run is not PLANNED.
+                    run's plan has not succeeded or was replaced by a newer one.
 
                 Scope: `run:write`
             operationId: RunAPI_ApproveRun
@@ -4353,9 +4426,9 @@ paths:
     /v1/projects/{project}/environments/{environment}/runs/{run}/cancel:
         post:
             summary: |-
-                CancelRun stops a run that is rendering, queued, planning or applying.
-                An apply already changing the environment stops at the next component
-                and ends PARTIAL.
+                CancelRun stops a run whose plan or apply is queued or running. An apply
+                already changing the environment stops at the next component, ends
+                CANCELED, and holds the environment if it applied part of a change set.
             description: |-
                 - NOT_FOUND when no run has that resource name.
                   - FAILED_PRECONDITION when the run has finished applying.
@@ -5950,6 +6023,12 @@ definitions:
             - change_set
     ChangeSetAPIDiscardChangeSetBody:
         type: object
+        properties:
+            reason:
+                type: string
+                description: Why the change set is discarded.
+        required:
+            - reason
     ChangeSetAPIEditChangeSetBody:
         type: object
         properties:
@@ -5978,6 +6057,9 @@ definitions:
     ChangeSetAPIRevertChangeSetBody:
         type: object
         properties:
+            reason:
+                type: string
+                description: Why the change is reverted.
             change_set:
                 $ref: '#/definitions/v1ChangeSet'
                 description: |-
@@ -6000,6 +6082,8 @@ definitions:
                     retry. A repeat within 24 hours returns the first result and creates
                     nothing. The same id with a different request is refused with
                     INVALID_ARGUMENT. Without one, every call creates.
+        required:
+            - reason
     CredentialAPIRenameCredentialBody:
         type: object
         properties:
@@ -6081,17 +6165,6 @@ definitions:
                     The engine and version the component last applied with. A later
                     version may not go below it.
         description: ObservedInfra is what a Terraform component's last apply left.
-    FinishJobResponseOutcome:
-        type: string
-        enum:
-            - OUTCOME_UNSPECIFIED
-            - ACCEPTED
-            - DUPLICATE
-            - LATE
-        default: OUTCOME_UNSPECIFIED
-        description: |4-
-             - DUPLICATE: The same request_id was already accepted.
-             - LATE: The attempt had lost its lease: kept as evidence, no state change.
     GitHubConnectionSettingsAccountType:
         type: string
         enum:
@@ -6471,6 +6544,22 @@ definitions:
              - BASELINE: The organization's defaults stored with the version.
              - ENVIRONMENT: What the environment already runs with.
              - CHANGE_SET: This change set's edits.
+    changesetV1DeleteComponent:
+        type: object
+        properties:
+            component:
+                type: string
+        description: |-
+            DeleteComponent destroys what a live component created and stops managing
+            it. To take out a component this change set adds, use DiscardChanges. A
+            live Terraform component is refused, since destroying it needs the code it
+            was last applied from.
+
+            INVALID_ARGUMENT when the environment does not run the component.
+            FAILED_PRECONDITION when another component depends on it or reads one of
+            its outputs, and the change set does not end that.
+        required:
+            - component
     googleRpcStatus:
         type: object
         properties:
@@ -6820,8 +6909,8 @@ definitions:
                 description: A JSON object. Empty means no values.
         description: |-
             AddComponent creates a component instance from the registry. The name is
-            reserved in the environment until the change set closes or the component
-            is removed from it.
+            reserved in the environment until the change set closes or DiscardChanges
+            takes the component out of it.
         required:
             - name
             - version
@@ -7181,9 +7270,52 @@ definitions:
                 type: string
                 format: int64
                 description: Where the next chunk starts.
+    v1ApplyEntry:
+        type: object
+        properties:
+            run_id:
+                type: string
+                description: The run whose plan was applied.
+                readOnly: true
+            change_set_id:
+                type: string
+                description: |-
+                    The run's change set. Empty when the apply put the environment back to
+                    what was last applied, with no change set.
+                readOnly: true
+            status:
+                $ref: '#/definitions/v1ApplyPhaseStatus'
+                description: How the apply ended, or how far it has come.
+                readOnly: true
+            components:
+                type: array
+                items:
+                    type: object
+                    $ref: '#/definitions/v1ComponentApply'
+                description: What the apply did to each component.
+                readOnly: true
+            reason:
+                type: string
+                description: Why the person reverted, when the apply was a revert.
+                readOnly: true
+        description: |-
+            ApplyEntry is one apply in an environment's history. It is read from the
+            run, which has the plan, the approvals and the logs.
     v1ApplyPhase:
         type: object
         properties:
+            status:
+                $ref: '#/definitions/v1ApplyPhaseStatus'
+                readOnly: true
+            status_reason:
+                type: string
+                description: Why the apply failed or stopped. Each component has its own.
+            wait_reason:
+                $ref: '#/definitions/v1WaitReason'
+                description: |-
+                    While QUEUED, the reason of the first job still waiting; each job carries
+                    its own.
+                readOnly: true
             jobs:
                 type: array
                 items:
@@ -7194,6 +7326,7 @@ definitions:
                 items:
                     type: object
                     $ref: '#/definitions/v1ComponentApply'
+                description: The components with something to apply, in apply order.
             planned_components:
                 type: array
                 items:
@@ -7209,9 +7342,6 @@ definitions:
                 description: |-
                     The environment's generation this apply left; absent when it changed
                     nothing.
-            status_reason:
-                type: string
-                description: Why the apply failed or stopped, when it did.
             started_at:
                 type: string
                 format: date-time
@@ -7220,15 +7350,32 @@ definitions:
                 format: date-time
             applied_by:
                 $ref: '#/definitions/v1ActorRef'
-            accepted_by:
-                $ref: '#/definitions/v1ActorRef'
-                description: Set when a partial apply was accepted as the environment's new state.
-            accepted_reason:
-                type: string
-            accepted_at:
-                type: string
-                format: date-time
         description: ApplyPhase is the apply of a run's plan.
+    v1ApplyPhaseStatus:
+        type: string
+        enum:
+            - STATUS_UNSPECIFIED
+            - QUEUED
+            - RUNNING
+            - SUCCEEDED
+            - FAILED
+            - CANCELED
+            - UNKNOWN
+        default: STATUS_UNSPECIFIED
+        description: |-
+            Status says how far the apply has come and how it ended.
+
+             - QUEUED: Waiting for an agent; `wait_reason` says why.
+             - SUCCEEDED: Every component with something to apply was applied. Whether each runs
+            well is its `health`.
+             - FAILED: A component failed. Those already applied stay applied, and each
+            component says whether it was. A change set that applied only some
+            holds the environment; a run with no change set never does.
+             - CANCELED: Stopped by a person. What was applied before it stays applied.
+             - UNKNOWN: The agent never reported, so what the apply changed is not known. A
+            change set's apply then holds the environment: plan again to see what
+            landed, then apply, revert or accept it. A run with no change set never
+            holds it.
     v1ApplyRunResponse:
         type: object
         properties:
@@ -7364,19 +7511,6 @@ definitions:
                     The id of the environment the change set proposes against. It never
                     changes.
                 readOnly: true
-            original_id:
-                type: string
-                description: |-
-                    Set only on a change set made by RevertChangeSet: the change set it
-                    undoes. It may apply while that change set's partial apply holds the
-                    environment.
-                readOnly: true
-            revert_id:
-                type: string
-                description: |-
-                    Set on a change set another change set reverted: the change set that
-                    undid it. Empty for a revert in place.
-                readOnly: true
             latest_revision_id:
                 type: string
                 description: |-
@@ -7386,11 +7520,32 @@ definitions:
             latest_run_id:
                 type: string
                 description: |-
-                    The change set's newest run; empty before its first. Its status is the
-                    change set's progress: planning, awaiting approval, applying, failed.
+                    The change set's newest run; empty before its first. Its plan and its
+                    apply say how far the change set has come. Only this run can be applied.
                 readOnly: true
             status:
                 $ref: '#/definitions/v1ChangeSetStatus'
+                readOnly: true
+            outcome:
+                $ref: '#/definitions/v1ChangeSetOutcome'
+                description: How the change set ended. Empty while it is open.
+                readOnly: true
+            status_reason:
+                type: string
+                description: |-
+                    Why it was discarded or accepted, in the words of the person who did.
+                    Empty otherwise: why something was reverted is on the revision that
+                    reverts it.
+                readOnly: true
+            closed_by:
+                $ref: '#/definitions/v1ActorRef'
+                description: |-
+                    Who closed it: the person who discarded or accepted it, or who started
+                    the apply or the plan that finished it.
+                readOnly: true
+            closed_at:
+                type: string
+                format: date-time
                 readOnly: true
             behind:
                 type: boolean
@@ -7417,23 +7572,38 @@ definitions:
                 format: date-time
                 readOnly: true
         description: ChangeSet is a proposal against the components of one environment.
+    v1ChangeSetOutcome:
+        type: string
+        enum:
+            - OUTCOME_UNSPECIFIED
+            - APPLIED
+            - ACCEPTED
+            - REVERTED
+            - DISCARDED
+            - NO_CHANGES
+        default: OUTCOME_UNSPECIFIED
+        description: |-
+            Outcome is how a closed change set ended.
+
+             - APPLIED: Its changes were applied. It still reads APPLIED after a later change
+            set undoes it.
+             - ACCEPTED: Its apply did not finish, and a person took the environment as it
+            stood.
+             - REVERTED: Its apply did not finish, and every component it touched was put back.
+             - DISCARDED: A person closed it before it was applied.
+             - NO_CHANGES: Its plan found nothing to change.
     v1ChangeSetStatus:
         type: string
         enum:
             - STATUS_UNSPECIFIED
             - OPEN
-            - APPLIED
             - CLOSED
-            - REVERTED
         default: STATUS_UNSPECIFIED
         description: |4-
              - OPEN: Being proposed: edited, planned, approved, applied. What is happening
             to it right now (planning, applying, holding the environment) is on
             its runs, not here.
-             - APPLIED: It took effect: every component in it landed.
-             - CLOSED: It ended without taking effect: discarded before it applied.
-             - REVERTED: Every component it touched is back to its content from before it, by a
-            revert in place or by the change set in `revert_id`.
+             - CLOSED: Finished, and never changes again. `outcome` says how it ended.
     v1CheckJobPlanResponse:
         type: object
         properties:
@@ -7579,7 +7749,14 @@ definitions:
                 $ref: '#/definitions/v1ComponentApplyStatus'
             status_reason:
                 type: string
-                description: Why the component's apply failed, when it did.
+                description: Why the component failed or was not applied.
+            health:
+                $ref: '#/definitions/v1EnvironmentComponentHealth'
+                description: |-
+                    Whether the component was healthy when the apply ended. It does not
+                    follow later changes and does not decide `status`; the environment's
+                    component has its health now. Absent when it was not applied.
+                readOnly: true
         description: ComponentApply is one component in an apply, in apply order.
     v1ComponentApplyStatus:
         type: string
@@ -7589,18 +7766,17 @@ definitions:
             - APPLYING
             - SUCCEEDED
             - FAILED
-            - SKIPPED
+            - NOT_APPLIED
             - UNKNOWN
-            - UNHEALTHY
         default: STATUS_UNSPECIFIED
         description: |-
             Status is where one component's apply stands.
 
              - QUEUED: Not reached yet.
-             - SKIPPED: Not attempted: the apply stopped before reaching it.
+             - NOT_APPLIED: The apply ended before reaching it: it was canceled, or a component
+            this one depends on failed. `status_reason` says which.
              - UNKNOWN: The apply ended without a report, so whether this component changed is
             not known.
-             - UNHEALTHY: Every object was written, and it did not become healthy. It landed.
     v1ComponentDiff:
         type: object
         properties:
@@ -7613,7 +7789,7 @@ definitions:
                 description: Absent on CREATE.
             new_version:
                 $ref: '#/definitions/v1VersionRef'
-                description: Absent on DESTROY.
+                description: Absent on DELETE.
             paths:
                 type: array
                 items:
@@ -7687,11 +7863,22 @@ definitions:
         properties:
             component:
                 type: string
+            status:
+                $ref: '#/definitions/v1ComponentPlanStatus'
+            status_reason:
+                type: string
+                description: Why the component could not be planned.
+            drifted:
+                type: boolean
+                description: The component was changed outside Admiral since its last apply.
             changes:
                 type: array
                 items:
                     type: object
                     $ref: '#/definitions/v1ResourceChange'
+                description: |-
+                    What applying it would do. Empty, or only NO_OP, when there is nothing to
+                    change.
             plan_file_digest:
                 type: string
                 description: |-
@@ -7705,6 +7892,18 @@ definitions:
                     it applies. `changes` and `plan_file_digest` are then empty. The apply
                     plans it after what it waits on has applied, under the run's approval,
                     and applies that plan.
+    v1ComponentPlanStatus:
+        type: string
+        enum:
+            - STATUS_UNSPECIFIED
+            - SUCCEEDED
+            - FAILED
+        default: STATUS_UNSPECIFIED
+        description: |-
+            Status is how one component's plan went.
+
+             - SUCCEEDED: Planned, or deferred to the apply.
+             - FAILED: Could not be planned.
     v1ComponentSettings:
         type: object
         properties:
@@ -8273,6 +8472,22 @@ definitions:
         properties:
             change_set:
                 $ref: '#/definitions/v1ChangeSet'
+    v1DiscardChanges:
+        type: object
+        properties:
+            component:
+                type: string
+        description: |-
+            DiscardChanges takes everything this change set does to one component out
+            of it: its edits, or its addition, delete, orphan or reapply. The other
+            components' changes stay, and the change set is planned again.
+
+            INVALID_ARGUMENT when the change set does nothing to the component.
+            FAILED_PRECONDITION while the change set's partial apply holds the
+            environment, and when what is left needs the change, such as a component
+            that reads an output of one the change set adds.
+        required:
+            - component
     v1Edit:
         type: object
         properties:
@@ -8286,8 +8501,8 @@ definitions:
                 $ref: '#/definitions/v1SetVersion'
             replace_values:
                 $ref: '#/definitions/v1ReplaceValues'
-            remove_component:
-                $ref: '#/definitions/v1RemoveComponent'
+            delete_component:
+                $ref: '#/definitions/changesetV1DeleteComponent'
             set_settings:
                 $ref: '#/definitions/v1SetSettings'
             set_depends_on:
@@ -8296,6 +8511,10 @@ definitions:
                 $ref: '#/definitions/v1OrphanComponent'
             reapply_component:
                 $ref: '#/definitions/v1ReapplyComponent'
+            discard_changes:
+                $ref: '#/definitions/v1DiscardChanges'
+            replace_resources:
+                $ref: '#/definitions/v1ReplaceResources'
         description: |-
             Edit is one change a request makes. A request's edits apply in order and
             become one revision.
@@ -8371,6 +8590,12 @@ definitions:
                     The component is applied again as the environment last applied it, with
                     no change of its own. Set by ReapplyComponent.
                 readOnly: true
+            replace_resources:
+                type: array
+                items:
+                    type: string
+                description: The resources to delete and create again, as ReplaceResources named them.
+                readOnly: true
             version:
                 $ref: '#/definitions/v1VersionRef'
                 description: |-
@@ -8381,7 +8606,7 @@ definitions:
                 description: Empty on CREATE.
             result_digest:
                 type: string
-                description: Empty on DESTROY.
+                description: Empty on DELETE.
             ops:
                 type: array
                 items:
@@ -8391,7 +8616,7 @@ definitions:
                 $ref: '#/definitions/v1ComponentSettings'
                 description: |-
                     How Admiral deploys the component after this change set. Empty on
-                    DESTROY.
+                    DELETE.
             dependencies:
                 type: array
                 items:
@@ -8415,12 +8640,13 @@ definitions:
             - ENTRY_ACTION_UNSPECIFIED
             - CREATE
             - UPDATE
-            - DESTROY
+            - DELETE
             - ORPHAN
         default: ENTRY_ACTION_UNSPECIFIED
         description: |-
             EntryAction is what a change set does to one component.
 
+             - DELETE: Destroy what it created and stop managing it.
              - ORPHAN: Stop managing it without tearing it down: what it created stays where it
             is and Admiral forgets it. Needs no agent to apply.
     v1Environment:
@@ -8656,7 +8882,18 @@ definitions:
         type: object
         properties:
             outcome:
-                $ref: '#/definitions/FinishJobResponseOutcome'
+                $ref: '#/definitions/v1FinishJobResponseOutcome'
+    v1FinishJobResponseOutcome:
+        type: string
+        enum:
+            - OUTCOME_UNSPECIFIED
+            - ACCEPTED
+            - DUPLICATE
+            - LATE
+        default: OUTCOME_UNSPECIFIED
+        description: |4-
+             - DUPLICATE: The same request_id was already accepted.
+             - LATE: The attempt had lost its lease: kept as evidence, no state change.
     v1GetAgentGrantResponse:
         type: object
         properties:
@@ -9016,6 +9253,39 @@ definitions:
                 format: int32
             keys:
                 $ref: '#/definitions/HeartbeatResponseKeys'
+    v1HistoryEntry:
+        type: object
+        properties:
+            kind:
+                $ref: '#/definitions/v1HistoryEntryKind'
+                readOnly: true
+            apply:
+                $ref: '#/definitions/v1ApplyEntry'
+                readOnly: true
+            started_by:
+                $ref: '#/definitions/v1ActorRef'
+                readOnly: true
+            started_at:
+                type: string
+                format: date-time
+                readOnly: true
+            finished_at:
+                type: string
+                format: date-time
+                description: Absent while it is still running.
+                readOnly: true
+        description: HistoryEntry is one thing that touched an environment.
+    v1HistoryEntryKind:
+        type: string
+        enum:
+            - KIND_UNSPECIFIED
+            - APPLY
+        default: KIND_UNSPECIFIED
+        description: |-
+            Kind is what touched the environment. More kinds will be added, so skip
+            one you do not know.
+
+             - APPLY: A run's plan was applied.
     v1Hold:
         type: object
         properties:
@@ -9549,7 +9819,7 @@ definitions:
         properties:
             status:
                 $ref: '#/definitions/v1JobStatus'
-                description: SUCCEEDED, FAILED or CANCELLED.
+                description: SUCCEEDED, FAILED or CANCELED.
             status_reason:
                 type: string
                 description: Why the job failed or was cancelled.
@@ -9561,7 +9831,8 @@ definitions:
             plan:
                 $ref: '#/definitions/v1PlanResult'
                 description: |-
-                    Set by a PLAN. Set by an APPLY for the components it planned itself,
+                    Set by a PLAN, one that failed included, with how each component went.
+                    Set by an APPLY for the components it planned itself,
                     the ones the reviewed plan deferred.
             inventories:
                 type: array
@@ -9597,7 +9868,7 @@ definitions:
             - RUNNING
             - SUCCEEDED
             - FAILED
-            - CANCELLED
+            - CANCELED
         default: JOB_STATUS_UNSPECIFIED
         description: ' - OFFERED: Offered to an agent, not yet started.'
     v1KubernetesAgentSettings:
@@ -9868,6 +10139,17 @@ definitions:
                 type: string
                 description: Pagination token for the next page. Empty when there are no more results.
         description: ListEnvironmentsResponse contains a page of environments.
+    v1ListHistoryEntriesResponse:
+        type: object
+        properties:
+            entries:
+                type: array
+                items:
+                    type: object
+                    $ref: '#/definitions/v1HistoryEntry'
+            next_page_token:
+                type: string
+                description: Empty on the last page.
     v1ListIntegrationsResponse:
         type: object
         properties:
@@ -10182,6 +10464,18 @@ definitions:
     v1PlanPhase:
         type: object
         properties:
+            status:
+                $ref: '#/definitions/v1PlanPhaseStatus'
+                readOnly: true
+            status_reason:
+                type: string
+                description: Why the plan failed or was canceled. Each component has its own.
+            wait_reason:
+                $ref: '#/definitions/v1WaitReason'
+                description: |-
+                    While QUEUED, the reason of the first job still waiting; each job carries
+                    its own.
+                readOnly: true
             jobs:
                 type: array
                 items:
@@ -10198,9 +10492,7 @@ definitions:
                 items:
                     type: object
                     $ref: '#/definitions/v1ComponentPlan'
-            status_reason:
-                type: string
-                description: Why the plan failed, when it did.
+                description: Every component the plan covers, with how its own plan went.
             started_at:
                 type: string
                 format: date-time
@@ -10208,6 +10500,25 @@ definitions:
                 type: string
                 format: date-time
         description: PlanPhase is a run's plan.
+    v1PlanPhaseStatus:
+        type: string
+        enum:
+            - STATUS_UNSPECIFIED
+            - QUEUED
+            - RUNNING
+            - SUCCEEDED
+            - FAILED
+            - CANCELED
+        default: STATUS_UNSPECIFIED
+        description: |-
+            Status says how far the plan has come and how it ended.
+
+             - QUEUED: Being prepared, or waiting for an agent; `wait_reason` says why.
+             - SUCCEEDED: Every component that is not left out was planned. The plan may still
+            find nothing to change.
+             - FAILED: A component could not be planned, and nothing can be applied. Fix it,
+            or plan again without it: name it in `left_out`, or, when the change
+            set changes it, take the change out with DiscardChanges.
     v1PlanResult:
         type: object
         properties:
@@ -10505,12 +10816,11 @@ definitions:
                 type: string
         description: |-
             ReapplyComponent applies a live component again as the environment last
-            applied it: the same version, values, settings and dependencies. It undoes
-            a change made to the component outside Admiral. It is planned, approved
-            and applied like any other change, and may sit in a change set beside
-            other edits. A change set whose entries are all reapplies reads APPLIED
-            when it lands. If the change set is rebased, the component is applied as
-            the environment last applied it at the new base.
+            applied it: the same version, values, settings and dependencies. It is
+            applied even when the plan finds nothing to change in it, so its hooks run
+            again. It is planned, approved and applied like any other change, and may
+            sit in a change set beside other edits. If the change set is rebased, the
+            component is applied as the environment last applied it at the new base.
 
             INVALID_ARGUMENT when the environment does not run the component, or when
             the change set also edits it. FAILED_PRECONDITION while a partial apply
@@ -10546,17 +10856,6 @@ definitions:
         required:
             - resource_name
             - reference
-    v1RemoveComponent:
-        type: object
-        properties:
-            component:
-                type: string
-        description: |-
-            RemoveComponent drops a component this change set adds, or destroys a live
-            one. A live Terraform component is refused, since destroying it needs
-            the code it was last applied from.
-        required:
-            - component
     v1RemoveOrganizationOwnerResponse:
         type: object
         properties:
@@ -10707,7 +11006,32 @@ definitions:
                 format: int32
             cancel_requested:
                 type: boolean
-                description: Stop, clean up, and report CANCELLED. The lease stays valid meanwhile.
+                description: Stop, clean up, and report CANCELED. The lease stays valid meanwhile.
+    v1ReplaceResources:
+        type: object
+        properties:
+            component:
+                type: string
+            resources:
+                type: array
+                items:
+                    type: string
+                description: |-
+                    A Terraform resource by its full address, such as
+                    `module.net.aws_subnet.private["a"]`. A Kubernetes object as
+                    `<kind>/<name>`, such as `Deployment/web`, or
+                    `<kind>/<namespace>/<name>` when the component has that name in more
+                    than one namespace.
+        description: |-
+            ReplaceResources deletes chosen resources of a live component and creates
+            them again. The plan shows each as REPLACE, so it is reviewed and approved
+            with the rest. It replaces the list an earlier edit gave; empty clears it.
+
+            INVALID_ARGUMENT when the environment does not run the component. A
+            resource that names nothing in the component, or more than one thing,
+            fails the component's plan.
+        required:
+            - component
     v1ReplaceValues:
         type: object
         properties:
@@ -10844,6 +11168,10 @@ definitions:
                 description: The revision's ordinal within its change set, from 1.
             trigger:
                 $ref: '#/definitions/v1RevisionTrigger'
+            reason:
+                type: string
+                description: Why the person reverted. Set when `trigger` is REVERT.
+                readOnly: true
             environment_generation:
                 type: string
                 format: int64
@@ -10922,19 +11250,30 @@ definitions:
                 readOnly: true
             revision_id:
                 type: string
-                description: A change set revision.
+                description: |-
+                    The change set revision the run plans. Empty for a run of the environment
+                    as it was last applied.
+            left_out:
+                type: array
+                items:
+                    type: string
+                description: |-
+                    The components a person left out of this plan, by name. Each is still
+                    planned, so its row shows what it would change, but the apply does not
+                    touch it, and the plan does not fail when it cannot be planned. The plan
+                    does fail when another component needs an output that one left out would
+                    change. It lasts for this run only: the next one covers every component
+                    again.
             change_set_id:
                 type: string
-                description: The change set of `revision_id`.
+                description: The change set of `revision_id`; empty when that is.
                 readOnly: true
-            status:
-                $ref: '#/definitions/v1RunStatus'
-                readOnly: true
-            wait_reason:
-                $ref: '#/definitions/v1WaitReason'
+            replaced_by_run_id:
+                type: string
                 description: |-
-                    While QUEUED, the reason of the first job still waiting; each job in the
-                    phases carries its own.
+                    The newer run of the same change set, or of the environment, that
+                    replaced this one before it was applied. A replaced run can no longer be
+                    applied.
                 readOnly: true
             plan:
                 $ref: '#/definitions/v1PlanPhase'
@@ -10957,10 +11296,6 @@ definitions:
                     type: object
                     $ref: '#/definitions/v1Approval'
                 description: Approvals of this run's plan.
-                readOnly: true
-            finished_at:
-                type: string
-                format: date-time
                 readOnly: true
             created_by:
                 $ref: '#/definitions/v1ActorRef'
@@ -10998,42 +11333,6 @@ definitions:
         description: |-
             RunJob is one agent job within a phase: the components it covers and the
             assignment it ran on.
-    v1RunStatus:
-        type: string
-        enum:
-            - STATUS_UNSPECIFIED
-            - RENDERING
-            - QUEUED
-            - PLANNING
-            - PLANNED
-            - NO_CHANGES
-            - APPLYING
-            - APPLIED
-            - PARTIAL
-            - SUPERSEDED
-            - FAILED
-            - CANCELLED
-            - UNKNOWN
-            - UNHEALTHY
-        default: STATUS_UNSPECIFIED
-        description: |-
-            Status is where the run is. A run ends APPLIED, UNHEALTHY, PARTIAL,
-            UNKNOWN, NO_CHANGES, SUPERSEDED, FAILED or CANCELLED.
-
-             - RENDERING: The revision is being rendered into its artifact.
-             - QUEUED: Waiting for an agent; `wait_reason` says why.
-             - PLANNED: The plan has changes and can be approved and applied.
-             - NO_CHANGES: The plan found nothing to change.
-             - PARTIAL: The apply stopped partway; the environment is held until this run is
-            accepted, or its change set is reverted.
-             - SUPERSEDED: A newer plan replaced this one before it was applied.
-             - FAILED: The plan or the apply failed; the phase says which.
-             - UNKNOWN: The apply started and its agent never reported, so what it changed is
-            not known. The environment is held as for PARTIAL: plan to see what
-            landed, then revert or accept.
-             - UNHEALTHY: The apply wrote every object, and a component did not become healthy.
-            Nothing was left unwritten, so the environment is not held: fix forward
-            in a new change set, or revert.
     v1Runtime:
         type: object
         properties:

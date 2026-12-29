@@ -1154,13 +1154,14 @@ paths:
                 - Components
             summary: Set a version's status
             description: |-
-                Revoking needs permission to revoke the component's versions, which the
-                 component's owner and organization admins hold by default. Plan and apply
-                 refuse a changeset that newly pins a revoked version, and check nothing
-                 else again. An environment already running it keeps running, and a revert
-                 to it is still allowed.
+                Revoking a version, and restoring a revoked one, need permission to revoke
+                 the component's versions, which the component's owner and organization
+                 admins hold by default. Plan and apply refuse a changeset that would move a
+                 component onto a revoked version, a revert included. A component already
+                 running it keeps running, and its values can still change.
 
-                   - PERMISSION_DENIED when the caller may not revoke the version.
+                   - PERMISSION_DENIED when the caller may not revoke the version, or
+                     restore a revoked one.
 
                  Scope: `component:write`
             operationId: RegistryAPI_SetVersionStatus
@@ -2923,8 +2924,8 @@ paths:
                 - name: filter
                   in: query
                   description: |-
-                    An AIP-160 filter expression. Filterable fields are `status` and
-                     `title`.
+                    An AIP-160 filter expression. Filterable fields are `status`,
+                     `outcome` and `title`.
 
                      Example: `status = OPEN AND title = "Bump web to 2.3.0"`
 
@@ -3203,7 +3204,8 @@ paths:
                 - ChangeSets
             summary: Discard a change set
             description: |-
-                - FAILED_PRECONDITION when it is not open.
+                - FAILED_PRECONDITION when it is not open, or its apply is running or
+                     holds the environment.
 
                  Scope: `changeset:write`
             operationId: ChangeSetAPI_DiscardChangeSet
@@ -3226,6 +3228,23 @@ paths:
                   required: true
                   schema:
                     type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                reason:
+                                    type: string
+                                    title: reason
+                                    maxLength: 1024
+                                    minLength: 1
+                                    description: Why the change set is discarded.
+                            title: DiscardChangeSetRequest
+                            required:
+                                - reason
+                            additionalProperties: false
+                required: true
             responses:
                 "200":
                     description: Success
@@ -3377,12 +3396,19 @@ paths:
             description: |-
                 A change set that holds its environment is reverted in place: a new
                  revision of the same change set, for the components named or every one it
-                 touched, with trigger REVERT. When every component is back, it reads
-                 REVERTED; when some are kept, it reads APPLIED with what it kept. A
-                 change set that has closed is reverted by a new change set whose
-                 `original_id` names it, for the components named or every one it
-                 touched, which may apply only while the environment has not moved past
-                 it.
+                 touched, with trigger REVERT. When every component is back, it closes
+                 with outcome REVERTED; when some are kept, with outcome APPLIED. A change
+                 set that has closed is reverted by a new change set, for the components
+                 named or every one it touched, and the first keeps its outcome. The
+                 reason is on the revision that reverts, and in the environment's history.
+
+                 A closed change set can be reverted after others have applied, unless one
+                 of them changed a component it would put back. Once that later change is
+                 itself reverted, this one can be. A change made outside Admiral does not
+                 stop a revert.
+
+                   - FAILED_PRECONDITION when a later change set changed one of those
+                     components and that change still stands. The message names both.
 
                  Scope: `changeset:write`
             operationId: ChangeSetAPI_RevertChangeSet
@@ -3411,6 +3437,12 @@ paths:
                         schema:
                             type: object
                             properties:
+                                reason:
+                                    type: string
+                                    title: reason
+                                    maxLength: 1024
+                                    minLength: 1
+                                    description: Why the change is reverted.
                                 change_set:
                                     allOf:
                                         - $ref: '#/components/schemas/admiral.api.changeset.v1.ChangeSet'
@@ -3443,6 +3475,8 @@ paths:
                                          INVALID_ARGUMENT. Without one, every call creates.
                                         request_id.not_zero // request_id may not be the zero UUID
                             title: RevertChangeSetRequest
+                            required:
+                                - reason
                             additionalProperties: false
                 required: true
             responses:
@@ -3786,6 +3820,53 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/admiral.api.environment.v1.GetEnvironmentComponentValuesResponse'
+    /v1/projects/{project}/environments/{environment}/history:
+        get:
+            tags:
+                - Environments
+            summary: List an environment's history
+            description: |-
+                - NOT_FOUND when no environment has the resource name in `parent`.
+
+                 Scope: `env:read`
+            operationId: HistoryAPI_ListHistoryEntries
+            parameters:
+                - name: project
+                  in: path
+                  description: The project id.
+                  required: true
+                  schema:
+                    type: string
+                - name: environment
+                  in: path
+                  description: The environment id.
+                  required: true
+                  schema:
+                    type: string
+                - name: page_size
+                  in: query
+                  description: |-
+                    Maximum number of entries to return per page. Defaults to 50 when omitted
+                     or 0; must not exceed 100.
+                  schema:
+                    type: integer
+                    title: page_size
+                    maximum: 100
+                    minimum: 0
+                    format: int32
+                - name: page_token
+                  in: query
+                  description: Opaque pagination token from a previous response.
+                  schema:
+                    type: string
+                    title: page_token
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admiral.api.history.v1.ListHistoryEntriesResponse'
     /v1/projects/{project}/environments/{environment}/rename:
         post:
             tags:
@@ -3895,9 +3976,9 @@ paths:
                     An AIP-160 filter expression. Filterable fields:
                        - `id`: runs by id, for fetching several at once.
                        - `change_set_id`: the runs of one change set.
-                       - `status`: the run's status, such as `PLANNED`.
+                       - `plan.status` and `apply.status`: how each went, such as `FAILED`.
 
-                     Example: `status = PLANNED`
+                     Example: `apply.status = FAILED`
                   schema:
                     type: string
                     title: filter
@@ -3925,7 +4006,9 @@ paths:
             summary: Start a run
             description: |-
                 - NOT_FOUND when the environment or the revision does not exist.
-                   - INVALID_ARGUMENT when the revision belongs to another environment.
+                   - INVALID_ARGUMENT when the revision belongs to another environment,
+                     and when `left_out` names a component the environment does not run or
+                     the revision changes.
                    - FAILED_PRECONDITION when the revision is not its change set's head,
                      or the change set is not open.
 
@@ -3958,14 +4041,18 @@ paths:
                     title: request_id
                     format: uuid
             requestBody:
-                description: 'The run to start: its `revision_id`.'
+                description: |-
+                    The run to start: its `revision_id`, and the components to leave out in
+                     `left_out`. Both may be empty.
                 content:
                     application/json:
                         schema:
                             allOf:
                                 - $ref: '#/components/schemas/admiral.api.run.v1.Run'
                             title: run
-                            description: 'The run to start: its `revision_id`.'
+                            description: |-
+                                The run to start: its `revision_id`, and the components to leave out in
+                                 `left_out`. Both may be empty.
             responses:
                 "200":
                     description: Success
@@ -4071,9 +4158,10 @@ paths:
             summary: Apply a run
             description: |-
                 - NOT_FOUND when no run has that resource name.
-                   - FAILED_PRECONDITION when the run is not PLANNED, an approval in
-                     `required_approval` is missing, the change set is behind, or the
-                     environment is held.
+                   - FAILED_PRECONDITION when the run's plan has not succeeded or was
+                     replaced by a newer one, an approval in `required_approval` is
+                     missing, the plan found nothing to apply, the change set is behind,
+                     or another change set holds the environment.
 
                  Scope: `run:apply`
             operationId: RunAPI_ApplyRun
@@ -4127,7 +4215,7 @@ paths:
             description: |-
                 - NOT_FOUND when no run has that resource name.
                    - FAILED_PRECONDITION when `plan_digest` is not the run's plan, or the
-                     run is not PLANNED.
+                     run's plan has not succeeded or was replaced by a newer one.
 
                  Scope: `run:write`
             operationId: RunAPI_ApproveRun
@@ -6081,12 +6169,30 @@ components:
                     type: string
                     title: component
                     maxLength: 63
+                status:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.agent.v1.ComponentPlan.Status'
+                    title: status
+                    description: |
+                        enum.defined_only = true
+                status_reason:
+                    type: string
+                    title: status_reason
+                    maxLength: 4096
+                    description: Why the component could not be planned.
+                drifted:
+                    type: boolean
+                    title: drifted
+                    description: The component was changed outside Admiral since its last apply.
                 changes:
                     type: array
                     items:
                         $ref: '#/components/schemas/admiral.api.agent.v1.ResourceChange'
                     title: changes
                     maxItems: 5000
+                    description: |-
+                        What applying it would do. Empty, or only NO_OP, when there is nothing to
+                         change.
                 plan_file_digest:
                     type: string
                     title: plan_file_digest
@@ -6106,6 +6212,14 @@ components:
                          and applies that plan.
             title: ComponentPlan
             additionalProperties: false
+        admiral.api.agent.v1.ComponentPlan.Status:
+            type: string
+            title: Status
+            enum:
+                - STATUS_UNSPECIFIED
+                - SUCCEEDED
+                - FAILED
+            description: Status is how one component's plan went.
         admiral.api.agent.v1.CreateAgentGrantRequest:
             type: object
             properties:
@@ -6851,8 +6965,8 @@ components:
                     enum:
                         - SUCCEEDED
                         - FAILED
-                        - CANCELLED
-                    description: SUCCEEDED, FAILED or CANCELLED.
+                        - CANCELED
+                    description: SUCCEEDED, FAILED or CANCELED.
                 status_reason:
                     type: string
                     title: status_reason
@@ -6867,7 +6981,8 @@ components:
                         - $ref: '#/components/schemas/admiral.api.agent.v1.PlanResult'
                     title: plan
                     description: |-
-                        Set by a PLAN. Set by an APPLY for the components it planned itself,
+                        Set by a PLAN, one that failed included, with how each component went.
+                         Set by an APPLY for the components it planned itself,
                          the ones the reviewed plan deferred.
                 inventories:
                     type: array
@@ -6908,7 +7023,7 @@ components:
                 - RUNNING
                 - SUCCEEDED
                 - FAILED
-                - CANCELLED
+                - CANCELED
         admiral.api.agent.v1.KubernetesAgentSettings:
             type: object
             properties:
@@ -7557,7 +7672,7 @@ components:
                 cancel_requested:
                     type: boolean
                     title: cancel_requested
-                    description: Stop, clean up, and report CANCELLED. The lease stays valid meanwhile.
+                    description: Stop, clean up, and report CANCELED. The lease stays valid meanwhile.
             title: RenewJobResponse
             additionalProperties: false
         admiral.api.agent.v1.ResourceChange:
@@ -8476,8 +8591,8 @@ components:
             additionalProperties: false
             description: |-
                 AddComponent creates a component instance from the registry. The name is
-                 reserved in the environment until the change set closes or the component
-                 is removed from it.
+                 reserved in the environment until the change set closes or DiscardChanges
+                 takes the component out of it.
         admiral.api.changeset.v1.ChangeSet:
             type: object
             properties:
@@ -8512,21 +8627,6 @@ components:
                         The id of the environment the change set proposes against. It never
                          changes.
                     readOnly: true
-                original_id:
-                    type: string
-                    title: original_id
-                    description: |-
-                        Set only on a change set made by RevertChangeSet: the change set it
-                         undoes. It may apply while that change set's partial apply holds the
-                         environment.
-                    readOnly: true
-                revert_id:
-                    type: string
-                    title: revert_id
-                    description: |-
-                        Set on a change set another change set reverted: the change set that
-                         undid it. Empty for a revert in place.
-                    readOnly: true
                 latest_revision_id:
                     type: string
                     title: latest_revision_id
@@ -8538,13 +8638,40 @@ components:
                     type: string
                     title: latest_run_id
                     description: |-
-                        The change set's newest run; empty before its first. Its status is the
-                         change set's progress: planning, awaiting approval, applying, failed.
+                        The change set's newest run; empty before its first. Its plan and its
+                         apply say how far the change set has come. Only this run can be applied.
                     readOnly: true
                 status:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.changeset.v1.ChangeSet.Status'
                     title: status
+                    readOnly: true
+                outcome:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.changeset.v1.ChangeSet.Outcome'
+                    title: outcome
+                    description: How the change set ended. Empty while it is open.
+                    readOnly: true
+                status_reason:
+                    type: string
+                    title: status_reason
+                    description: |-
+                        Why it was discarded or accepted, in the words of the person who did.
+                         Empty otherwise: why something was reverted is on the revision that
+                         reverts it.
+                    readOnly: true
+                closed_by:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.common.v1.ActorRef'
+                    title: closed_by
+                    description: |-
+                        Who closed it: the person who discarded or accepted it, or who started
+                         the apply or the plan that finished it.
+                    readOnly: true
+                closed_at:
+                    allOf:
+                        - $ref: '#/components/schemas/google.protobuf.Timestamp'
+                    title: closed_at
                     readOnly: true
                 behind:
                     type: boolean
@@ -8579,15 +8706,24 @@ components:
             title: ChangeSet
             additionalProperties: false
             description: ChangeSet is a proposal against the components of one environment.
+        admiral.api.changeset.v1.ChangeSet.Outcome:
+            type: string
+            title: Outcome
+            enum:
+                - OUTCOME_UNSPECIFIED
+                - APPLIED
+                - ACCEPTED
+                - REVERTED
+                - DISCARDED
+                - NO_CHANGES
+            description: Outcome is how a closed change set ended.
         admiral.api.changeset.v1.ChangeSet.Status:
             type: string
             title: Status
             enum:
                 - STATUS_UNSPECIFIED
                 - OPEN
-                - APPLIED
                 - CLOSED
-                - REVERTED
         admiral.api.changeset.v1.ComponentDiff:
             type: object
             properties:
@@ -8607,7 +8743,7 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.changeset.v1.VersionRef'
                     title: new_version
-                    description: Absent on DESTROY.
+                    description: Absent on DELETE.
                 paths:
                     type: array
                     items:
@@ -8786,6 +8922,28 @@ components:
                          not make.
             title: CreateChangeSetResponse
             additionalProperties: false
+        admiral.api.changeset.v1.DeleteComponent:
+            type: object
+            properties:
+                component:
+                    type: string
+                    title: component
+                    maxLength: 53
+                    minLength: 1
+                    pattern: ^[a-z]([a-z0-9-]{0,51}[a-z0-9])?$
+            title: DeleteComponent
+            required:
+                - component
+            additionalProperties: false
+            description: |-
+                DeleteComponent destroys what a live component created and stops managing
+                 it. To take out a component this change set adds, use DiscardChanges. A
+                 live Terraform component is refused, since destroying it needs the code it
+                 was last applied from.
+
+                 INVALID_ARGUMENT when the environment does not run the component.
+                 FAILED_PRECONDITION when another component depends on it or reads one of
+                 its outputs, and the change set does not end that.
         admiral.api.changeset.v1.DiffChangeSetRequest:
             type: object
             properties:
@@ -8822,9 +8980,16 @@ components:
                     title: resource_name
                     pattern: ^projects/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/environments/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/changesets/cs-[0-9a-z]+$
                     description: The change set's resource name.
+                reason:
+                    type: string
+                    title: reason
+                    maxLength: 1024
+                    minLength: 1
+                    description: Why the change set is discarded.
             title: DiscardChangeSetRequest
             required:
                 - resource_name
+                - reason
             additionalProperties: false
         admiral.api.changeset.v1.DiscardChangeSetResponse:
             type: object
@@ -8835,6 +9000,28 @@ components:
                     title: change_set
             title: DiscardChangeSetResponse
             additionalProperties: false
+        admiral.api.changeset.v1.DiscardChanges:
+            type: object
+            properties:
+                component:
+                    type: string
+                    title: component
+                    maxLength: 53
+                    minLength: 1
+                    pattern: ^[a-z]([a-z0-9-]{0,51}[a-z0-9])?$
+            title: DiscardChanges
+            required:
+                - component
+            additionalProperties: false
+            description: |-
+                DiscardChanges takes everything this change set does to one component out
+                 of it: its edits, or its addition, delete, orphan or reapply. The other
+                 components' changes stay, and the change set is planned again.
+
+                 INVALID_ARGUMENT when the change set does nothing to the component.
+                 FAILED_PRECONDITION while the change set's partial apply holds the
+                 environment, and when what is left needs the change, such as a component
+                 that reads an output of one the change set adds.
         admiral.api.changeset.v1.Edit:
             type: object
             allOf:
@@ -8850,7 +9037,7 @@ components:
                     - required:
                         - replace_values
                     - required:
-                        - remove_component
+                        - delete_component
                     - required:
                         - set_settings
                     - required:
@@ -8859,6 +9046,10 @@ components:
                         - orphan_component
                     - required:
                         - reapply_component
+                    - required:
+                        - discard_changes
+                    - required:
+                        - replace_resources
             anyOf:
                 - type: object
                   properties:
@@ -8867,6 +9058,20 @@ components:
                             - $ref: '#/components/schemas/admiral.api.changeset.v1.AddComponent'
                         title: add_component
                   title: add_component
+                - type: object
+                  properties:
+                    delete_component:
+                        allOf:
+                            - $ref: '#/components/schemas/admiral.api.changeset.v1.DeleteComponent'
+                        title: delete_component
+                  title: delete_component
+                - type: object
+                  properties:
+                    discard_changes:
+                        allOf:
+                            - $ref: '#/components/schemas/admiral.api.changeset.v1.DiscardChanges'
+                        title: discard_changes
+                  title: discard_changes
                 - type: object
                   properties:
                     orphan_component:
@@ -8883,11 +9088,11 @@ components:
                   title: reapply_component
                 - type: object
                   properties:
-                    remove_component:
+                    replace_resources:
                         allOf:
-                            - $ref: '#/components/schemas/admiral.api.changeset.v1.RemoveComponent'
-                        title: remove_component
-                  title: remove_component
+                            - $ref: '#/components/schemas/admiral.api.changeset.v1.ReplaceResources'
+                        title: replace_resources
+                  title: replace_resources
                 - type: object
                   properties:
                     replace_values:
@@ -8937,11 +9142,15 @@ components:
                         - required:
                             - add_component
                         - required:
+                            - delete_component
+                        - required:
+                            - discard_changes
+                        - required:
                             - orphan_component
                         - required:
                             - reapply_component
                         - required:
-                            - remove_component
+                            - replace_resources
                         - required:
                             - replace_values
                         - required:
@@ -8959,11 +9168,15 @@ components:
                             - required:
                                 - add_component
                             - required:
+                                - delete_component
+                            - required:
+                                - discard_changes
+                            - required:
                                 - orphan_component
                             - required:
                                 - reapply_component
                             - required:
-                                - remove_component
+                                - replace_resources
                             - required:
                                 - replace_values
                             - required:
@@ -9044,6 +9257,14 @@ components:
                         The component is applied again as the environment last applied it, with
                          no change of its own. Set by ReapplyComponent.
                     readOnly: true
+                replace_resources:
+                    type: array
+                    items:
+                        type: string
+                        readOnly: true
+                    title: replace_resources
+                    description: The resources to delete and create again, as ReplaceResources named them.
+                    readOnly: true
                 version:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.changeset.v1.VersionRef'
@@ -9058,7 +9279,7 @@ components:
                 result_digest:
                     type: string
                     title: result_digest
-                    description: Empty on DESTROY.
+                    description: Empty on DELETE.
                 ops:
                     type: array
                     items:
@@ -9070,7 +9291,7 @@ components:
                     title: settings
                     description: |-
                         How Admiral deploys the component after this change set. Empty on
-                         DESTROY.
+                         DELETE.
                 dependencies:
                     type: array
                     items:
@@ -9100,7 +9321,7 @@ components:
                 - ENTRY_ACTION_UNSPECIFIED
                 - CREATE
                 - UPDATE
-                - DESTROY
+                - DELETE
                 - ORPHAN
             description: EntryAction is what a change set does to one component.
         admiral.api.changeset.v1.GetArtifactRequest:
@@ -9362,8 +9583,8 @@ components:
                     title: filter
                     maxLength: 4096
                     description: |-
-                        An AIP-160 filter expression. Filterable fields are `status` and
-                         `title`.
+                        An AIP-160 filter expression. Filterable fields are `status`,
+                         `outcome` and `title`.
 
                          Example: `status = OPEN AND title = "Bump web to 2.3.0"`
 
@@ -9507,12 +9728,11 @@ components:
             additionalProperties: false
             description: |-
                 ReapplyComponent applies a live component again as the environment last
-                 applied it: the same version, values, settings and dependencies. It undoes
-                 a change made to the component outside Admiral. It is planned, approved
-                 and applied like any other change, and may sit in a change set beside
-                 other edits. A change set whose entries are all reapplies reads APPLIED
-                 when it lands. If the change set is rebased, the component is applied as
-                 the environment last applied it at the new base.
+                 applied it: the same version, values, settings and dependencies. It is
+                 applied even when the plan finds nothing to change in it, so its hooks run
+                 again. It is planned, approved and applied like any other change, and may
+                 sit in a change set beside other edits. If the change set is rebased, the
+                 component is applied as the environment last applied it at the new base.
 
                  INVALID_ARGUMENT when the environment does not run the component, or when
                  the change set also edits it. FAILED_PRECONDITION while a partial apply
@@ -9590,23 +9810,6 @@ components:
                 RegistryRef is a registry component and a tag or digest in it. A tag is
                  resolved when the edit is made; the change set keeps the digest and what
                  was requested (VersionRef).
-        admiral.api.changeset.v1.RemoveComponent:
-            type: object
-            properties:
-                component:
-                    type: string
-                    title: component
-                    maxLength: 53
-                    minLength: 1
-                    pattern: ^[a-z]([a-z0-9-]{0,51}[a-z0-9])?$
-            title: RemoveComponent
-            required:
-                - component
-            additionalProperties: false
-            description: |-
-                RemoveComponent drops a component this change set adds, or destroys a live
-                 one. A live Terraform component is refused, since destroying it needs
-                 the code it was last applied from.
         admiral.api.changeset.v1.Render:
             type: object
             properties:
@@ -9723,6 +9926,42 @@ components:
                 - NO_CAPABILITIES
                 - SCOPE_GUESSED
             description: Code names what the render noticed.
+        admiral.api.changeset.v1.ReplaceResources:
+            type: object
+            properties:
+                component:
+                    type: string
+                    title: component
+                    maxLength: 53
+                    minLength: 1
+                    pattern: ^[a-z]([a-z0-9-]{0,51}[a-z0-9])?$
+                resources:
+                    type: array
+                    items:
+                        type: string
+                        maxLength: 1024
+                        minLength: 1
+                    title: resources
+                    maxItems: 100
+                    uniqueItems: true
+                    description: |-
+                        A Terraform resource by its full address, such as
+                         `module.net.aws_subnet.private["a"]`. A Kubernetes object as
+                         `<kind>/<name>`, such as `Deployment/web`, or
+                         `<kind>/<namespace>/<name>` when the component has that name in more
+                         than one namespace.
+            title: ReplaceResources
+            required:
+                - component
+            additionalProperties: false
+            description: |-
+                ReplaceResources deletes chosen resources of a live component and creates
+                 them again. The plan shows each as REPLACE, so it is reviewed and approved
+                 with the rest. It replaces the list an earlier edit gave; empty clears it.
+
+                 INVALID_ARGUMENT when the environment does not run the component. A
+                 resource that names nothing in the component, or more than one thing,
+                 fails the component's plan.
         admiral.api.changeset.v1.ReplaceValues:
             type: object
             properties:
@@ -9798,6 +10037,12 @@ components:
                     title: resource_name
                     pattern: ^projects/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/environments/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/changesets/cs-[0-9a-z]+$
                     description: The change set to revert.
+                reason:
+                    type: string
+                    title: reason
+                    maxLength: 1024
+                    minLength: 1
+                    description: Why the change is reverted.
                 change_set:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.changeset.v1.ChangeSet'
@@ -9832,6 +10077,7 @@ components:
             title: RevertChangeSetRequest
             required:
                 - resource_name
+                - reason
             additionalProperties: false
         admiral.api.changeset.v1.RevertChangeSetResponse:
             type: object
@@ -9880,6 +10126,11 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.changeset.v1.Revision.Trigger'
                     title: trigger
+                reason:
+                    type: string
+                    title: reason
+                    description: Why the person reverted. Set when `trigger` is REVERT.
+                    readOnly: true
                 environment_generation:
                     type: string
                     title: environment_generation
@@ -11682,6 +11933,133 @@ components:
             additionalProperties: false
             description: |-
                 Empty response indicating the service is healthy.
+        admiral.api.history.v1.ApplyEntry:
+            type: object
+            properties:
+                run_id:
+                    type: string
+                    title: run_id
+                    pattern: ^run-[0-9a-z]+$
+                    description: The run whose plan was applied.
+                    readOnly: true
+                change_set_id:
+                    type: string
+                    title: change_set_id
+                    pattern: ^cs-[0-9a-z]+$
+                    description: |-
+                        The run's change set. Empty when the apply put the environment back to
+                         what was last applied, with no change set.
+                    readOnly: true
+                status:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.run.v1.ApplyPhase.Status'
+                    title: status
+                    description: How the apply ended, or how far it has come.
+                    readOnly: true
+                components:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/admiral.api.run.v1.ComponentApply'
+                    title: components
+                    description: What the apply did to each component.
+                    readOnly: true
+                reason:
+                    type: string
+                    title: reason
+                    description: Why the person reverted, when the apply was a revert.
+                    readOnly: true
+            title: ApplyEntry
+            additionalProperties: false
+            description: |-
+                ApplyEntry is one apply in an environment's history. It is read from the
+                 run, which has the plan, the approvals and the logs.
+        admiral.api.history.v1.HistoryEntry:
+            type: object
+            anyOf:
+                - type: object
+                  properties:
+                    apply:
+                        allOf:
+                            - $ref: '#/components/schemas/admiral.api.history.v1.ApplyEntry'
+                        title: apply
+                        readOnly: true
+                  title: apply
+            unevaluatedProperties: false
+            properties:
+                kind:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.history.v1.HistoryEntry.Kind'
+                    title: kind
+                    readOnly: true
+                started_by:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.common.v1.ActorRef'
+                    title: started_by
+                    readOnly: true
+                started_at:
+                    allOf:
+                        - $ref: '#/components/schemas/google.protobuf.Timestamp'
+                    title: started_at
+                    readOnly: true
+                finished_at:
+                    allOf:
+                        - $ref: '#/components/schemas/google.protobuf.Timestamp'
+                    title: finished_at
+                    description: Absent while it is still running.
+                    readOnly: true
+            title: HistoryEntry
+            description: HistoryEntry is one thing that touched an environment.
+        admiral.api.history.v1.HistoryEntry.Kind:
+            type: string
+            title: Kind
+            enum:
+                - KIND_UNSPECIFIED
+                - APPLY
+            description: |-
+                Kind is what touched the environment. More kinds will be added, so skip
+                 one you do not know.
+        admiral.api.history.v1.ListHistoryEntriesRequest:
+            type: object
+            properties:
+                parent:
+                    type: string
+                    title: parent
+                    pattern: ^projects/([a-z]([a-z0-9-]{0,61}[a-z0-9])?|-)/environments/[a-z]([a-z0-9-]{0,61}[a-z0-9])?$
+                    description: |-
+                        The environment whose history to list,
+                         `projects/{project}/environments/{environment}`, by its name or its id.
+                         `-` may stand for the project when the environment is named by its id.
+                page_size:
+                    type: integer
+                    title: page_size
+                    maximum: 100
+                    minimum: 0
+                    format: int32
+                    description: |-
+                        Maximum number of entries to return per page. Defaults to 50 when omitted
+                         or 0; must not exceed 100.
+                page_token:
+                    type: string
+                    title: page_token
+                    description: Opaque pagination token from a previous response.
+            title: ListHistoryEntriesRequest
+            required:
+                - parent
+            additionalProperties: false
+        admiral.api.history.v1.ListHistoryEntriesResponse:
+            type: object
+            properties:
+                entries:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/admiral.api.history.v1.HistoryEntry'
+                    title: entries
+                next_page_token:
+                    type: string
+                    title: next_page_token
+                    description: Empty on the last page.
+            title: ListHistoryEntriesResponse
+            additionalProperties: false
         admiral.api.integration.v1.ConnectIntegrationRequest:
             type: object
             anyOf:
@@ -14403,6 +14781,23 @@ components:
         admiral.api.run.v1.ApplyPhase:
             type: object
             properties:
+                status:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.run.v1.ApplyPhase.Status'
+                    title: status
+                    readOnly: true
+                status_reason:
+                    type: string
+                    title: status_reason
+                    description: Why the apply failed or stopped. Each component has its own.
+                wait_reason:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.agent.v1.WaitReason'
+                    title: wait_reason
+                    description: |-
+                        While QUEUED, the reason of the first job still waiting; each job carries
+                         its own.
+                    readOnly: true
                 jobs:
                     type: array
                     items:
@@ -14413,6 +14808,7 @@ components:
                     items:
                         $ref: '#/components/schemas/admiral.api.run.v1.ComponentApply'
                     title: components
+                    description: The components with something to apply, in apply order.
                 planned_components:
                     type: array
                     items:
@@ -14431,10 +14827,6 @@ components:
                     description: |-
                         The environment's generation this apply left; absent when it changed
                          nothing.
-                status_reason:
-                    type: string
-                    title: status_reason
-                    description: Why the apply failed or stopped, when it did.
                 started_at:
                     allOf:
                         - $ref: '#/components/schemas/google.protobuf.Timestamp'
@@ -14447,21 +14839,21 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/admiral.common.v1.ActorRef'
                     title: applied_by
-                accepted_by:
-                    allOf:
-                        - $ref: '#/components/schemas/admiral.common.v1.ActorRef'
-                    title: accepted_by
-                    description: Set when a partial apply was accepted as the environment's new state.
-                accepted_reason:
-                    type: string
-                    title: accepted_reason
-                accepted_at:
-                    allOf:
-                        - $ref: '#/components/schemas/google.protobuf.Timestamp'
-                    title: accepted_at
             title: ApplyPhase
             additionalProperties: false
             description: ApplyPhase is the apply of a run's plan.
+        admiral.api.run.v1.ApplyPhase.Status:
+            type: string
+            title: Status
+            enum:
+                - STATUS_UNSPECIFIED
+                - QUEUED
+                - RUNNING
+                - SUCCEEDED
+                - FAILED
+                - CANCELED
+                - UNKNOWN
+            description: Status says how far the apply has come and how it ended.
         admiral.api.run.v1.ApplyRunRequest:
             type: object
             properties:
@@ -14581,7 +14973,16 @@ components:
                 status_reason:
                     type: string
                     title: status_reason
-                    description: Why the component's apply failed, when it did.
+                    description: Why the component failed or was not applied.
+                health:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.environment.v1.EnvironmentComponent.Health'
+                    title: health
+                    description: |-
+                        Whether the component was healthy when the apply ended. It does not
+                         follow later changes and does not decide `status`; the environment's
+                         component has its health now. Absent when it was not applied.
+                    readOnly: true
             title: ComponentApply
             additionalProperties: false
             description: ComponentApply is one component in an apply, in apply order.
@@ -14594,9 +14995,8 @@ components:
                 - APPLYING
                 - SUCCEEDED
                 - FAILED
-                - SKIPPED
+                - NOT_APPLIED
                 - UNKNOWN
-                - UNHEALTHY
             description: Status is where one component's apply stands.
         admiral.api.run.v1.CreateRunRequest:
             type: object
@@ -14614,7 +15014,9 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/admiral.api.run.v1.Run'
                     title: run
-                    description: 'The run to start: its `revision_id`.'
+                    description: |-
+                        The run to start: its `revision_id`, and the components to leave out in
+                         `left_out`. Both may be empty.
                 request_id:
                     type: string
                     title: request_id
@@ -14721,9 +15123,9 @@ components:
                         An AIP-160 filter expression. Filterable fields:
                            - `id`: runs by id, for fetching several at once.
                            - `change_set_id`: the runs of one change set.
-                           - `status`: the run's status, such as `PLANNED`.
+                           - `plan.status` and `apply.status`: how each went, such as `FAILED`.
 
-                         Example: `status = PLANNED`
+                         Example: `apply.status = FAILED`
                 order_by:
                     type: string
                     title: order_by
@@ -14752,6 +15154,23 @@ components:
         admiral.api.run.v1.PlanPhase:
             type: object
             properties:
+                status:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.run.v1.PlanPhase.Status'
+                    title: status
+                    readOnly: true
+                status_reason:
+                    type: string
+                    title: status_reason
+                    description: Why the plan failed or was canceled. Each component has its own.
+                wait_reason:
+                    allOf:
+                        - $ref: '#/components/schemas/admiral.api.agent.v1.WaitReason'
+                    title: wait_reason
+                    description: |-
+                        While QUEUED, the reason of the first job still waiting; each job carries
+                         its own.
+                    readOnly: true
                 jobs:
                     type: array
                     items:
@@ -14769,10 +15188,7 @@ components:
                     items:
                         $ref: '#/components/schemas/admiral.api.agent.v1.ComponentPlan'
                     title: components
-                status_reason:
-                    type: string
-                    title: status_reason
-                    description: Why the plan failed, when it did.
+                    description: Every component the plan covers, with how its own plan went.
                 started_at:
                     allOf:
                         - $ref: '#/components/schemas/google.protobuf.Timestamp'
@@ -14784,18 +15200,19 @@ components:
             title: PlanPhase
             additionalProperties: false
             description: PlanPhase is a run's plan.
+        admiral.api.run.v1.PlanPhase.Status:
+            type: string
+            title: Status
+            enum:
+                - STATUS_UNSPECIFIED
+                - QUEUED
+                - RUNNING
+                - SUCCEEDED
+                - FAILED
+                - CANCELED
+            description: Status says how far the plan has come and how it ended.
         admiral.api.run.v1.Run:
             type: object
-            anyOf:
-                - type: object
-                  properties:
-                    revision_id:
-                        type: string
-                        title: revision_id
-                        pattern: ^rev-[0-9a-z]+$
-                        description: A change set revision.
-                  title: revision_id
-            unevaluatedProperties: false
             properties:
                 id:
                     type: string
@@ -14824,23 +15241,41 @@ components:
                         The id of the environment the run belongs to, which survives a rename
                          of the environment.
                     readOnly: true
+                revision_id:
+                    type: string
+                    title: revision_id
+                    pattern: ^rev-[0-9a-z]+$
+                    description: |-
+                        (IMMUTABLE) The change set revision the run plans. Empty for a run of the environment
+                         as it was last applied.
+                left_out:
+                    type: array
+                    items:
+                        type: string
+                        pattern: ^[a-z]([a-z0-9-]{0,51}[a-z0-9])?$
+                        description: '(IMMUTABLE) '
+                    title: left_out
+                    maxItems: 256
+                    uniqueItems: true
+                    description: |-
+                        (IMMUTABLE) The components a person left out of this plan, by name. Each is still
+                         planned, so its row shows what it would change, but the apply does not
+                         touch it, and the plan does not fail when it cannot be planned. The plan
+                         does fail when another component needs an output that one left out would
+                         change. It lasts for this run only: the next one covers every component
+                         again.
                 change_set_id:
                     type: string
                     title: change_set_id
-                    description: The change set of `revision_id`.
+                    description: The change set of `revision_id`; empty when that is.
                     readOnly: true
-                status:
-                    allOf:
-                        - $ref: '#/components/schemas/admiral.api.run.v1.Run.Status'
-                    title: status
-                    readOnly: true
-                wait_reason:
-                    allOf:
-                        - $ref: '#/components/schemas/admiral.api.agent.v1.WaitReason'
-                    title: wait_reason
+                replaced_by_run_id:
+                    type: string
+                    title: replaced_by_run_id
                     description: |-
-                        While QUEUED, the reason of the first job still waiting; each job in the
-                         phases carries its own.
+                        The newer run of the same change set, or of the environment, that
+                         replaced this one before it was applied. A replaced run can no longer be
+                         applied.
                     readOnly: true
                 plan:
                     allOf:
@@ -14870,11 +15305,6 @@ components:
                     title: approvals
                     description: Approvals of this run's plan.
                     readOnly: true
-                finished_at:
-                    allOf:
-                        - $ref: '#/components/schemas/google.protobuf.Timestamp'
-                    title: finished_at
-                    readOnly: true
                 created_by:
                     allOf:
                         - $ref: '#/components/schemas/admiral.common.v1.ActorRef'
@@ -14886,6 +15316,7 @@ components:
                     title: created_at
                     readOnly: true
             title: Run
+            additionalProperties: false
             description: |-
                 Run is one plan of an environment, and the apply of that plan when it is
                  approved and applied.
@@ -14895,8 +15326,8 @@ components:
                 environment_id: "env-7q2k9m4x8p1c"
                 revision_id: "rev-9f2m4k7x1p3q"
                 change_set_id: "cs-3k9x2m7qpl0a"
-                status: "APPLIED"
                 plan:
+                    status: "SUCCEEDED"
                     jobs:
                         - job_id: "job-2m7q4x9k1p8c"
                           components: ["billing-api"]
@@ -14904,6 +15335,7 @@ components:
                           agent_id: "agt-2p7x4k9m1q3c"
                     plan_digest: "sha256:ab12f0c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
                 apply:
+                    status: "SUCCEEDED"
                     jobs:
                         - job_id: "job-8p1c3k7q2m9x"
                           components: ["billing-api"]
@@ -14914,39 +15346,18 @@ components:
                         display_name: "Alex Chen"
                         email: "alex.chen@example.com"
                     generation: 15
+                    finished_at: "2025-11-20T14:12:00Z"
                 approvals:
                     - plan_digest: "sha256:ab12f0c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
                       approved_by:
                         id: "usr-8n3r6t1w4y9z"
                         display_name: "Sam Rivera"
                         email: "sam.rivera@example.com"
-                finished_at: "2025-11-20T14:12:00Z"
                 created_by:
                     id: "usr-5k2m8q1x7p4c"
                     display_name: "Alex Chen"
                     email: "alex.chen@example.com"
                 created_at: "2025-11-20T14:00:00Z"
-        admiral.api.run.v1.Run.Status:
-            type: string
-            title: Status
-            enum:
-                - STATUS_UNSPECIFIED
-                - RENDERING
-                - QUEUED
-                - PLANNING
-                - PLANNED
-                - NO_CHANGES
-                - APPLYING
-                - APPLIED
-                - PARTIAL
-                - SUPERSEDED
-                - FAILED
-                - CANCELLED
-                - UNKNOWN
-                - UNHEALTHY
-            description: |-
-                Status is where the run is. A run ends APPLIED, UNHEALTHY, PARTIAL,
-                 UNKNOWN, NO_CHANGES, SUPERSEDED, FAILED or CANCELLED.
         admiral.api.run.v1.RunJob:
             type: object
             properties:
